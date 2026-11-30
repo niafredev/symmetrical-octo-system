@@ -3106,7 +3106,23 @@ function courseQuestion(stage,record,unit){
       return;
     }
     const latest=courseRecord(stage),results={...latest.solved,[unit.id]:solved+1};
-    if(!courseSave(stage,{solved:results}))return;
+    const oldCompletion=state.focus.completed[unit.id],oldReviews=state.focus.reviews[unit.id];
+    const oldCase=campusState().cases[unit.id];
+    if(solved+1===total&&FOCUS[unit.id]&&!oldCompletion){
+      const now=Date.now();
+      state.focus.completed[unit.id]={at:now,assisted:false,checks:total};
+      if(!Array.isArray(oldReviews))state.focus.reviews[unit.id]=[1,3,7,14].map(day=>({at:now+day*86400000,done:false}));
+    }
+    if(solved+1===total&&campusCases[unit.id]&&!oldCase?.done){
+      const now=Date.now();
+      campusState().cases[unit.id]={...(oldCase||campusNewCase()),step:4,done:now,at:now,reviews:[]};
+    }
+    if(!courseSave(stage,{solved:results})){
+      if(oldCompletion===undefined)delete state.focus.completed[unit.id];else state.focus.completed[unit.id]=oldCompletion;
+      if(oldReviews===undefined)delete state.focus.reviews[unit.id];else state.focus.reviews[unit.id]=oldReviews;
+      if(oldCase===undefined)delete campusState().cases[unit.id];else campusState().cases[unit.id]=oldCase;
+      return;
+    }
     host.querySelectorAll('input,button').forEach(el=>el.disabled=true);
     feedback.innerHTML='<div class="course-correct"><strong>✓ Correcto</strong><p>'+esc(q.why)+'</p><button type="button" id="course-continue">'+(solved+1===total?'Continuar':'Siguiente pregunta')+'</button></div>';
     $('#course-continue').onclick=()=>{
@@ -3426,9 +3442,13 @@ function campusRecommendation(){
 }
 function campusHome(props){
   const rec=campusRecommendation(),current=masteryCurrent(),done=masteryLessons.filter((_,i)=>masteryUnlocked(i+1)&&campusState().mastery[i+1]).length;
+  const dueCase=campusDue().find(id=>masteryUnlocked(campusCases[id].stage));
+  const dueFocus=focusDue().find(id=>masteryUnlocked(masteryStageForRoute({page:'enfoque',id})));
   return h('article',{className:'camp-page campus-new-home'},
     h('header',{className:'new-heading'},h('div',null,h('p',{className:'camp-over'},'Tu espacio de estudio'),h('h1',null,'Aprende a construir sistemas.'),h('p',null,'Un recorrido claro, desde tu primera instrucción hasta una API que funciona.'))),
     h('div',{className:'new-layout'},h('div',{className:'new-main'},
+      dueCase?h('a',{className:'new-review',href:'#/repaso/'+dueCase},'Repaso pendiente · '+campusCases[dueCase].title):
+        dueFocus?h('button',{className:'new-review',onClick:()=>startFocusReview(dueFocus)},'Repaso pendiente · '+FOCUS[dueFocus].title):null,
       h('section',{className:'new-feature'},h('div',{className:'new-feature-copy'},h('p',{className:'new-kicker'},rec.tag),h('h2',null,rec.title),h('p',null,rec.detail),
         h('a',{className:'camp-primary',href:rec.href},rec.label)),
         h('div',{className:'new-feature-image'},h('img',{src:JR.photo,alt:'Un escritorio con un ordenador y cuadernos'}))),
@@ -5577,6 +5597,8 @@ function render(){
   const required=masteryStageForRoute(r);
   if(r.page!=='etapa'&&required>1&&!masteryUnlocked(required))return masteryPreview(required);
   const legacyPages=['leccion','enfoque','taller','caso','repaso','apis','video','videoteca','salas','simular','dominio','guia-api','experimentos'];
+  if(r.page==='repaso'&&campusCases[r.id])return campusCaseView(r.id,{review:true});
+  if(r.page==='enfoque'&&state.focus.sessions[r.id]?.review)return renderFocus(r.id);
   if((r.page==='ruta'&&r.id)||legacyPages.includes(r.page)){
     const stage=['videoteca','salas','experimentos'].includes(r.page)&&!r.id?masteryCurrent():required;
     if(!masteryUnlocked(stage))return masteryPreview(stage);
