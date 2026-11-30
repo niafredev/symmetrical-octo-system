@@ -983,7 +983,7 @@ function jrNormalize(raw){
   out.productMission=normalizeProductMission(raw.productMission);
   out.campus=normalizeCampus(raw.campus);
   const cert=raw.certificate;
-  if(cert?.version===1&&typeof cert.name==='string'&&cert.name.trim()&&cert.name.length<=80&&Number.isSafeInteger(cert.at)&&cert.at>0&&cert.at<=8640000000000000)out.certificate={name:cert.name.trim(),at:cert.at,version:1};
+  if([1,2].includes(cert?.version)&&typeof cert.name==='string'&&cert.name.trim()&&cert.name.length<=80&&Number.isSafeInteger(cert.at)&&cert.at>0&&cert.at<=8640000000000000)out.certificate={name:cert.name.trim(),at:cert.at,version:cert.version};
   for(const id of Object.keys(simulations)){
     const at=raw.simulations?.[id];
     if(Number.isSafeInteger(at)&&at>0)out.simulations[id]=at;
@@ -1453,7 +1453,7 @@ function jrRememberCode(p,next){
 }
 function viewApiProject(){
   const p=state.academy.junior.project,step=jrWorkshopSteps[p.step],unit=jrUnit('apis');
-  shellView('<article class="jr-page jr-workshop">'+jrCrumb(unit,'Proyecto')+'<header class="jr-header"><div><div class="kicker">Proyecto de desarrollo backend</div><h1>Construye tu primera API</h1><p class="lead">Una tienda de cuadernos necesita crear productos, consultarlos y conservar el stock al apagar el servidor. Tú escribes las rutas del catálogo.</p></div><img class="jr-hero-photo" src="'+JR.photo+'" alt="Portátil y cuadernos de una tienda cuyo inventario se va a registrar."></header>'+
+  shellView('<article class="jr-page jr-workshop"><a href="#/etapa/5">← Volver a la etapa final</a>'+'<header class="jr-header"><div><div class="kicker">Proyecto de desarrollo backend</div><h1>Construye tu primera API</h1><p class="lead">Una tienda de cuadernos necesita crear productos, consultarlos y conservar el stock al apagar el servidor. Tú escribes las rutas del catálogo.</p></div><img class="jr-hero-photo" src="'+JR.photo+'" alt="Portátil y cuadernos de una tienda cuyo inventario se va a registrar."></header>'+
     '<div class="jr-bases">Bases para repasar <a href="#/ruta/python">Python</a> · <a href="#/ruta/datos">Datos</a> · <a href="#/ruta/apis">APIs</a> · <a href="#/sala/primera-terminal">Terminal</a></div>'+
     '<div class="jr-stepnav" role="group" aria-label="Etapas del proyecto">'+jrWorkshopSteps.map((s,i)=>'<button data-project-step="'+i+'" aria-pressed="'+(i===p.step)+'"><small>Paso '+(i+1)+'</small>'+esc(s.title)+'</button>').join('')+'</div>'+
     '<div class="jr-project-grid"><section class="jr-panel"><div class="kicker">Paso '+(p.step+1)+' de 5</div><h2>'+esc(step.question)+'</h2><p>'+esc(step.lesson)+'</p><div class="jr-contract"><b>'+esc(step.target)+'</b><pre>'+esc(step.sample)+'</pre></div><ol class="jr-instructions">'+step.steps.map(t=>'<li>'+esc(t)+'</li>').join('')+'</ol><p>'+esc(step.idea)+'</p>'+
@@ -1465,7 +1465,7 @@ function viewApiProject(){
     (p.alternates.length?'<details class="jr-source"><summary>Recuperar otro borrador guardado</summary><label>Versión<select id="jr-draft-choice">'+p.alternates.map((_,i)=>'<option value="'+i+'">Borrador '+(i+1)+'</option>').join('')+'</select></label><pre id="jr-draft-preview" class="jr-code"></pre><button class="btn outline smallbtn" id="jr-restore-draft">Usar este borrador y conservar el actual</button></details>':'')+
     '</section></div><section class="jr-panel" id="jr-evidence"><h2>Pruebas de tu catálogo</h2><div id="jr-report-summary" aria-live="polite"></div><label for="jr-import-report" class="btn outline smallbtn">Importar informe de Python</label><input class="academy-sr-only" id="jr-import-report" type="file" accept=".json,application/json"><div id="jr-report-notice" role="status"></div>'+
     '<details class="jr-source"><summary>Ver qué comprueba cada caso</summary><ul>'+JR.tests.map(([id,title])=>'<li><code>'+id+'</code> · '+esc(title)+'</li>').join('')+'</ul></details></section>'+
-    '<div class="btn-row">'+(p.step>0?'<button class="btn outline" data-project-step="'+(p.step-1)+'">← Paso anterior</button>':'')+(p.step<4?'<button class="btn" data-project-step="'+(p.step+1)+'">Siguiente paso →</button>':'<a class="btn" href="#/taller/revision">Preparar la revisión del proyecto →</a>')+'</div>'+jrCareerNote()+'</article>');
+    '<div class="btn-row">'+(p.step>0?'<button class="btn outline" data-project-step="'+(p.step-1)+'">← Paso anterior</button>':'')+(p.step<4?'<button class="btn" data-project-step="'+(p.step+1)+'">Siguiente paso →</button>':'<a class="btn" href="#/certificado">Ver mi certificado →</a>')+'</div>'+jrCareerNote()+'</article>');
   const drawCommands=()=>{$('#jr-commands').textContent=step.commands.map(c=>(jrCommandPlatform==='win'?'py -3 ':'python3 ')+c).join('\n');};
   $$('[data-platform]').forEach(b=>b.onclick=()=>{jrCommandPlatform=b.dataset.platform;$$('[data-platform]').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));drawCommands();});drawCommands();
   $$('[data-project-step]').forEach(b=>b.onclick=()=>{p.step=Number(b.dataset.projectStep);p.updated=Date.now();save();viewApiProject();$('.jr-stepnav').scrollIntoView({block:'start'});});
@@ -1954,7 +1954,7 @@ function viewProductMission(moveFocus=false){
   const progress='<ol class="lm-progress" aria-label="Pasos de la misión">'+productMissionSteps.map((item,i)=>
     '<li '+(i===step?'aria-current="step"':'')+'><b>'+(i<step?'✓':i+1)+'</b><span>'+esc(item.title)+'</span></li>').join('')+'</ol>';
   shellView(`<article class="jr-page ls-page lm-page">
-    <a href="#/estudio">← Mi estudio</a>
+    <a href="#/etapa/4">← Volver a la etapa de APIs</a>
     <header class="field-mast"><img src="${fieldLogo}" alt=""><div><p class="kicker">Misión guiada · APIs</p><h1>Mi primer producto</h1>
       <p>Crea una ficha, léela por su dirección y comprueba que siga guardada al reiniciar.</p></div></header>
     ${progress}
@@ -2189,6 +2189,7 @@ const deskBadges=[
 function deskScore(){
   const a=state.academy,j=a.junior;
   const counts=[
+    ['Lección guiada',Object.values(j.campus.courses).reduce((sum,course)=>sum+Object.values(course.solved).filter(n=>n===3).length,0),5],
     ['Consulta a API real',j.campus.httpDone?1:0,10],
     ['Etapa superada',masteryLessons.filter((_,i)=>masteryUnlocked(i+1)&&j.campus.mastery[i+1]).length,30],
     ['Caso del campus',Object.values(j.campus.cases).filter(r=>r.done).length,15],
@@ -2454,6 +2455,38 @@ const campusExternal = {
     after:'Explica qué cambio de tu catálogo guardarías y cómo lo describirías.'
   }
 };
+Object.assign(campusExternal, {
+  logica:{
+    topic:'Fundamentos',stage:1,title:'Operadores relacionales y lógicos',
+    author:'Recurso recomendado por la Universidad Veracruzana',youtube:'Vs5_Q7A_7Os',
+    language:'Español',photo:'stock',
+    look:'Distingue la comparación de los conectores Y, O y NO.'
+  },
+  'python-if':{
+    topic:'Python',stage:2,title:'Condicionales en Python',
+    author:'MoureDev',youtube:'Kp4Mvapo5kc',start:21442,end:21742,
+    language:'Español',photo:'stock',
+    look:'Fíjate en la condición y en las instrucciones que quedan dentro de cada camino.'
+  },
+  'python-for':{
+    topic:'Python',stage:2,title:'Bucles en Python',
+    author:'MoureDev',youtube:'Kp4Mvapo5kc',start:23822,end:24122,
+    language:'Español',photo:'stock',
+    look:'Sigue una vuelta del bucle y observa qué cambia antes de la siguiente.'
+  },
+  'python-listas':{
+    topic:'Python',stage:2,title:'Listas en Python',
+    author:'MoureDev',youtube:'Kp4Mvapo5kc',start:10872,end:11172,
+    language:'Español',photo:'stock',
+    look:'Busca dónde empieza la primera posición de una lista.'
+  }
+});
+campusExternal.ventana = {
+  topic:'Redes',stage:3,title:'TCP y la ventana deslizante',
+  author:'Saidi Mohcin · Universidad de Alicante',youtube:'ZBgEBU7JTYk',
+  language:'Español',photo:'puerto',
+  look:'Fíjate en el número de secuencia, el ACK y el espacio que anuncia el receptor.'
+};
 
 // Cada etapa exige una práctica verificable y cuatro respuestas correctas en un mismo intento.
 const masteryLessons = [
@@ -2556,7 +2589,7 @@ function masteryStageForRoute(route){
   if(page==='atlas')return masteryGuideStage[id]||1;
   if(page==='leccion'||page==='enfoque'){
     const lesson=id||(page==='enfoque'?focusRecommended():'');
-    if(/^[abc]/.test(lesson))return /^b[345]/.test(lesson)?2:1;
+    if(/^[abc]/.test(lesson))return /^b[345]/.test(lesson)||/^c[34]/.test(lesson)?2:1;
     if(/^[deg]/.test(lesson))return 2;
     if(/^[hi]/.test(lesson))return 3;
     if(/^j/.test(lesson))return 5;
@@ -2581,6 +2614,7 @@ function masteryPreview(stage){
   const current=masteryCurrent();
   shellView('<article class="camp-page camp-reading mastery-preview"><a class="camp-back" href="#/ruta">← Plan de estudios</a>'+
     campusHeader('Vista previa · etapa '+stage,lesson.name,lesson.outcome)+
+    (stage===3?'<section class="camp-paper"><h2>Lo que estudiarás en redes</h2><p>Aprenderás qué hacen el cliente, el servidor y el socket. Después resolverás el ejercicio de TCP con ACK, números de secuencia y ventanas de recepción y congestión.</p><p>En el ejemplo exacto, 15.000 − 14.001 deja 999 bytes pendientes. El simulador estará dentro de esa lección.</p></section>':'')+
     '<section class="camp-paper"><p class="mastery-lock">Etapa bloqueada</p><h2>Primero completa '+esc(masteryLessons[current-1].name)+'</h2>'+
     '<p>Cada etapa se abre cuando resuelves su práctica y aciertas las cuatro preguntas de la comprobación de la etapa actual en un mismo intento. Tus avances anteriores siguen guardados.</p>'+
     '<a class="camp-primary" href="#/etapa/'+current+'">Continuar con '+esc(masteryLessons[current-1].name)+'</a></section></article>');
@@ -2640,7 +2674,7 @@ function masteryExam(stage){
   draw();
 }
 function masteryHttpLab(){
-  shellView('<article class="camp-page camp-reading"><a class="camp-back" href="#/etapa/4">Etapa 4 · APIs y HTTP</a>'+
+  shellView('<article class="camp-page camp-reading"><a class="camp-back" href="#/etapa/4">← Volver a la etapa de APIs</a>'+
     campusHeader('Práctica en internet','Consulta una API real','Vas a pedir una tarea de ejemplo y leer la respuesta que devuelve el servicio público JSONPlaceholder.')+
     '<section class="new-lesson-block"><h2>Antes de enviar</h2><p><strong>GET</strong> indica que quieres consultar datos. <strong>/todos/1</strong> identifica la primera tarea. El servidor responderá con un estado y, si encuentra la ficha, un cuerpo con sus campos.</p>'+
     '<form id="http-live-form" class="camp-paper"><label for="http-live-id">Elige el número de tarea <select id="http-live-id"><option value="1">1</option><option value="2">2</option><option value="200">200</option></select></label>'+
@@ -2683,6 +2717,592 @@ function masteryHttpLab(){
   };
 }
 
+// El curso reúne las explicaciones, los videos y las actividades en una sola ruta.
+const courseExtra = {
+  or:{
+    title:'OR significa «O»',goal:'Decidir si basta con cumplir una de dos condiciones.',
+    rule:'OR significa «O». El resultado es verdadero si se cumple al menos una condición. También es verdadero si se cumplen las dos.',
+    analogy:'Puedes entrar con un billete impreso o con uno en el teléfono. Cualquiera de los dos sirve. Llevar ambos también sirve.',
+    example:'Si hay tarjeta (1) o efectivo (1), puedes pagar. Si no tienes ninguno (0 y 0), no puedes pagar.',
+    alternatives:['Piensa en dos puertas de entrada. Puedes pasar por cualquiera. Tener ambas abiertas también permite entrar.'],
+    video:'logica',
+    questions:[
+      {type:'choice',prompt:'La tienda acepta tarjeta O efectivo. Solo tienes efectivo. ¿Puedes pagar?',options:['Sí','No'],answer:0,why:'Una de las alternativas se cumple.',hint:'Busca si al menos una de las dos condiciones es verdadera.'},
+      {type:'choice',prompt:'Tienes tarjeta y efectivo. ¿Qué ocurre con tarjeta OR efectivo?',options:['Es verdadero','Es falso porque hay dos'],answer:0,why:'OR también admite que ambas condiciones se cumplan.',hint:'OR inclusivo necesita al menos una, y dos también cumplen ese mínimo.'},
+      {type:'choice',prompt:'¿Cuándo es falso tarjeta OR efectivo?',options:['Cuando faltan las dos','Cuando tienes las dos','Cuando tienes una'],answer:0,why:'Si no se cumple ninguna alternativa, el resultado es falso.',hint:'Busca el caso sin ninguna opción disponible.'}
+    ]
+  },
+  not:{
+    title:'NOT significa «NO»',goal:'Invertir una condición verdadera o falsa.',
+    rule:'NOT significa «NO». Cambia verdadero por falso y falso por verdadero. Afecta a la condición que aparece a su lado.',
+    analogy:'Si una puerta está cerrada, «la puerta no está cerrada» es falso. Si está abierta, esa misma frase es verdadera.',
+    example:'agotado = verdadero. Entonces NOT agotado es falso. Cuando agotado es falso, NOT agotado es verdadero.',
+    alternatives:['Imagina un cartel que dice «prohibido si no tienes entrada». Primero responde si tienes entrada y después invierte la respuesta.'],
+    video:'logica',
+    questions:[
+      {type:'choice',prompt:'Si agotado es verdadero, ¿cuánto vale NOT agotado?',options:['Verdadero','Falso'],answer:1,why:'NOT invierte el valor verdadero.',hint:'Invierte el valor que ya conoces.'},
+      {type:'choice',prompt:'Si bloqueado es falso, ¿cuánto vale NOT bloqueado?',options:['Verdadero','Falso'],answer:0,why:'NOT convierte falso en verdadero.',hint:'Una puerta que no está bloqueada está disponible.'},
+      {type:'choice',prompt:'La regla permite entrar si NO está cerrado. La puerta está cerrada. ¿Se permite entrar?',options:['Sí','No'],answer:1,why:'La condición «no está cerrado» es falsa.',hint:'Primero identifica el estado y luego aplica NO.'}
+    ]
+  },
+  funciones:{
+    title:'Funciones: una tarea con entrada y salida',goal:'Seguir qué recibe y qué devuelve una función.',
+    rule:'Una función reúne instrucciones bajo un nombre. Puede recibir datos, llamados parámetros, y devolver un resultado con return.',
+    analogy:'Una máquina de tickets recibe un importe y devuelve un comprobante. Para usarla no necesitas volver a construirla cada vez.',
+    example:'def restante(stock, venta): return stock - venta. Si recibe 8 y 3, devuelve 5.',
+    alternatives:['Piensa en una receta que recibe dos cantidades y entrega el resultado. El nombre permite repetir los mismos pasos con otros datos.'],
+    video:'funcion',
+    questions:[
+      {type:'num',prompt:'restante(10, 4) devuelve 10 − 4. ¿Qué número devuelve?',answer:6,why:'La función resta 4 de 10.',hint:'Sustituye stock por 10 y venta por 4.'},
+      {type:'choice',prompt:'En restante(stock, venta), ¿qué son stock y venta?',options:['Datos que recibe la función','El resultado final','Nombres de archivos'],answer:0,why:'Son parámetros para recibir valores.',hint:'Mira qué información necesita la función antes de calcular.'},
+      {type:'choice',prompt:'¿Para qué sirve return?',options:['Para devolver un resultado','Para reiniciar el ordenador','Para abrir una página web'],answer:0,why:'return entrega el valor calculado a quien llamó la función.',hint:'Fíjate en el dato que sale después del cálculo.'}
+    ]
+  },
+  proyecto:{
+    title:'Construir el servicio del catálogo',goal:'Distinguir la pantalla que consulta del programa que atiende.',
+    rule:'El servicio del catálogo recibe peticiones, interpreta la ruta, aplica reglas y prepara una respuesta. Tu pantalla puede consultar ese servicio con HTTP.',
+    analogy:'La ventanilla recibe una solicitud y busca la ficha en el archivo. El visitante solo necesita saber cómo pedirla.',
+    example:'GET /productos/7 pide la ficha 7. El servicio busca ese identificador y responde 200 si lo encuentra o 404 si no existe.',
+    alternatives:['Dibuja dos cajas: aplicación y catálogo. Traza una flecha con GET /productos/7 y otra con el resultado.'],
+    video:'ficha',
+    questions:[
+      {type:'choice',prompt:'¿Qué hace el servidor del catálogo cuando recibe GET /productos/7?',options:['Busca la ficha 7 y responde','Conecta un cable al monitor','Borra todos los productos'],answer:0,why:'La petición identifica una ficha que el servicio debe consultar.',hint:'Separa quién pregunta de quién busca la ficha.'},
+      {type:'choice',prompt:'Si la ficha 7 no existe, ¿qué respuesta indica que no se encontró?',options:['404','201','Una dirección IP'],answer:0,why:'404 indica que el recurso solicitado no se encontró.',hint:'Recuerda el código que muestra una ruta sin ficha.'},
+      {type:'choice',prompt:'La pantalla muestra la ficha recibida. ¿Dónde se decidieron los colores de la pantalla?',options:['En la aplicación que la presenta','En el número del puerto','En el método GET'],answer:0,why:'La presentación la decide la aplicación que dibuja la pantalla.',hint:'Distingue los datos recibidos de su presentación.'}
+    ]
+  },
+  guardar:{
+    title:'Guardar para volver después',goal:'Distinguir memoria temporal de un archivo de base de datos.',
+    rule:'Persistencia significa guardar información para recuperarla más adelante. SQLite es una base de datos que puede guardar sus tablas en un archivo del equipo.',
+    analogy:'Una nota que mantienes de memoria puede olvidarse al salir. Una nota escrita en un cuaderno puede leerse al regresar.',
+    example:'Creas el producto 1 y lo guardas en SQLite. Reinicias el servidor y consultas /productos/1. Si aparece la misma ficha, comprobaste que se conservó.',
+    alternatives:['Imagina dos cajas: una se vacía al apagar el programa y otra conserva un archivo. ¿En cuál guardarías el pedido?'],
+    video:'sql',
+    questions:[
+      {type:'choice',prompt:'¿Qué significa que una ficha sea persistente?',options:['Puedes recuperarla después de reiniciar','Aparece una sola vez en pantalla','Siempre tiene unidades'],answer:0,why:'La información continúa disponible después de reiniciar.',hint:'Piensa en volver a abrir el cuaderno.'},
+      {type:'choice',prompt:'¿Qué deberías hacer para comprobar que un producto quedó guardado?',options:['Reiniciar y consultar la misma ficha','Cambiar el color de la página','Consultar una ficha diferente'],answer:0,why:'Repetir la consulta después de reiniciar comprueba ese comportamiento.',hint:'Usa el mismo identificador antes y después.'},
+      {type:'choice',prompt:'¿Qué guarda una tabla en una base de datos?',options:['Filas de información con campos','Solo imágenes de ventanas','El cable de red'],answer:0,why:'Las filas contienen los registros y los campos describen sus datos.',hint:'Una ficha de producto puede ser una fila.'}
+    ]
+  },
+  pruebas:{
+    title:'Demostrar que tu cambio funciona',goal:'Preparar una prueba concreta y guardar una versión del proyecto.',
+    rule:'Una prueba compara un resultado observado con uno esperado. Git guarda versiones del trabajo para que puedas revisar los cambios.',
+    analogy:'Antes de entregar una cerradura, pruebas la llave correcta y otra que no debería abrirla. Después anotas qué reparaste.',
+    example:'La regla acepta stock cero y rechaza cantidades negativas. Prueba 0 y −1 por separado. Anota qué respuesta esperas antes de ejecutar.',
+    alternatives:['Dibuja una tabla con entrada, resultado esperado y resultado observado. Llénala para cada caso.'],
+    video:'git',
+    questions:[
+      {type:'choice',prompt:'Para comprobar que se admite stock cero, ¿qué valor probarías?',options:['0','Solo 5','Solo −1'],answer:0,why:'El valor 0 comprueba exactamente el límite descrito.',hint:'Busca el valor que menciona la regla.'},
+      {type:'choice',prompt:'Si stock negativo debe rechazarse, ¿qué resultado esperas para −1?',options:['Que se rechace','Que se cree el producto sin revisar','Que se apague el equipo'],answer:0,why:'El caso negativo comprueba el otro lado del límite.',hint:'Lee la regla sobre cantidades negativas.'},
+      {type:'choice',prompt:'¿Para qué sirve guardar una versión con Git?',options:['Para conservar un cambio en el historial','Para garantizar que no existan errores','Para encender el servidor'],answer:0,why:'El historial permite revisar y recuperar cambios.',hint:'Piensa en un registro de versiones del proyecto.'}
+    ]
+  }
+};
+courseExtra.ventana = {
+  title:'TCP: cuánto puedes enviar',
+  goal:'Calcular cuánto espacio queda cuando TCP respeta al receptor y a la red.',
+  rule:'TCP numera los bytes que envía. Una confirmación indica desde qué número el receptor espera continuar. La ventana de recepción limita lo que acepta el receptor y la ventana de congestión limita los datos pendientes en la red.',
+  analogy:'Piensa en llenar una bandeja pasando por un pasillo. El tamaño de la bandeja limita lo que acepta el receptor. La capacidad del pasillo limita lo que puede circular sin atascarse.',
+  example:'En el ejercicio, ACK = 14.001 y el próximo byte es 15.000. Los bytes 14.001 a 14.999 siguen pendientes: son 999. Con RWND de 3.000 y CWND de 2.000, quedan 1.001 bytes disponibles bajo el límite menor.',
+  alternatives:['Escribe una columna para cada límite. Calcula el espacio libre restando los datos pendientes y después compara ambos resultados.'],
+  video:'ventana',special:'tcp',
+  questions:[
+    {type:'choice',prompt:'Si ACK = 14.001, ¿qué byte espera recibir el receptor a continuación?',options:['14.001','14.000','15.001'],answer:0,why:'El ACK indica el siguiente número de secuencia esperado.',hint:'Lee el ACK como «espero este byte a continuación».'},
+    {type:'num',prompt:'ACK = 14.001 y el próximo byte que se enviará es 15.000. ¿Cuántos bytes enviados siguen sin confirmar en este ejemplo?',answer:999,why:'15.000 − 14.001 = 999 bytes.',hint:'Resta el primer byte pendiente del siguiente byte que se enviará.'},
+    {type:'choice',prompt:'RWND = 8.000, CWND = 5.000 y hay 2.000 bytes pendientes. ¿Cuántos bytes adicionales caben en el modelo simplificado?',options:['6.000','5.000','3.000','8.000'],answer:2,why:'El límite menor es 5.000. Al restar los 2.000 pendientes quedan 3.000.',hint:'Compara las dos ventanas y resta a la menor los bytes ya enviados.'}
+  ],
+  source:{label:'RFC 9293 · TCP y números de secuencia',url:'https://www.rfc-editor.org/rfc/rfc9293.html'}
+};
+const courseClinicalQuestions={
+  direccion:[
+    {type:'text',prompt:'En 127.0.0.1:8100, ¿qué número identifica el servicio?',answer:'8100',why:'8100 es el número de puerto.',hint:'Busca el número situado después de los dos puntos.'},
+    {type:'choice',prompt:'¿Qué identifica 127.0.0.1 en esta práctica?',options:['El propio equipo','La cantidad de productos','El precio'],answer:0,why:'127.0.0.1 apunta al mismo equipo.',hint:'La dirección responde a qué equipo se envían los datos.'},
+    {type:'choice',prompt:'El catálogo escucha en 8000. ¿Qué puerto eliges para llamarlo?',options:['8000','2525','Cualquier número'],answer:0,why:'El cliente necesita el puerto donde escucha ese servicio.',hint:'Busca el número que publicó el catálogo.'}
+  ],
+  socket:[
+    {type:'text',prompt:'Si escribes canal = socket.socket(...), ¿qué nombre usarías antes de .close()?',answer:'canal',why:'El objeto creado quedó guardado en la variable canal.',hint:'Busca el nombre a la izquierda del signo igual.'},
+    {type:'choice',prompt:'¿Para qué utiliza un programa un socket?',options:['Para comunicarse con otro programa','Para pintar una ventana','Para sumar precios automáticamente'],answer:0,why:'El socket es un extremo de comunicación.',hint:'Piensa en el teléfono preparado para una llamada.'},
+    {type:'choice',prompt:'Crear un socket, por sí solo, ¿significa que ya hay una conversación?',options:['No, todavía falta establecer la comunicación','Sí, siempre hay una conversación'],answer:0,why:'Crear el extremo y conectar son acciones distintas.',hint:'Tener el teléfono a mano no inicia una llamada.'}
+  ]
+};
+const courseSupplement = {
+  1:['a1','a2','a3','a4','a5','a6','a7'],
+  2:['b3','b4','b5','d1','d2','d3','d4','g1','g2'],
+  3:['h1','h2','i1','i2'],
+  4:[],
+  5:['j2']
+};
+const courseSupplementRooms = {
+  1:['caja','logica','bucle'],
+  2:['binario','primera-terminal','permisos','respaldo'],
+  3:['dns','servicio','captura','registros'],
+  4:[],
+  5:['sql']
+};
+function courseFocus(id,video){
+  const item=FOCUS[id],lesson=byId[id];
+  return {id,title:item.title,goal:item.goal,rule:id==='b2'?item.rule.replace('Hoy nos centramos solo en AND; OR («O») y NOT («NO») quedan para la clase completa.','En las siguientes lecciones verás OR («O») y NOT («NO»).'):item.rule,analogy:item.analogy,example:item.example,
+    alternatives:item.alternatives,questions:item.checks.map(variants=>variants[0]),video,
+    details:lesson.theory};
+}
+function courseClinical(id,video){
+  const item=jrClinic(id);
+  return {id,title:item.title.replace(/^\d+\s*·\s*/,''),goal:item.question,rule:item.concept,analogy:item.analogy,example:item.sample,
+    alternatives:[id==='direccion'?'Separa la etiqueta del equipo de la etiqueta del servicio. Los dos datos trabajan juntos para llegar al destino correcto.':'Crear un objeto deja disponible una herramienta en el programa. Todavía necesitas usar esa herramienta para conectar o esperar.'],questions:courseClinicalQuestions[id],video,source:{label:item.source,url:item.url}};
+}
+function courseCase(id,video){
+  const item=campusCases[id];
+  const repair={
+    turnos:'Dibuja ambos programas y marca cuál estaba esperando antes de que empezara el intercambio. Después sigue la dirección de cada mensaje.',
+    flujo:'Escribe los trozos recibidos en una fila. Busca la marca de final que acordaron los programas antes de separarlos en pedidos.',
+    muestras:'Escribe en una columna el número mayor que ya vio el panel. Compara ese número con cada lectura que llegue.'
+  };
+  return {id,title:item.title,goal:item.intro,rule:item.learn,analogy:item.analogy,example:item.frames.map(f=>f.join(' · ')).join('\n'),
+    alternatives:[repair[id]],questions:item.qs.map(q=>({type:'choice',prompt:q[0],options:q[1],answer:q[2],why:q[3],hint:q[4]})),video};
+}
+function courseCafe(id,video){
+  const item=cafeTopics.find(topic=>topic.id===id);
+  const repair={
+    contrato:'Haz una lista de lo que un programa pide y lo que el otro promete devolver. Después señala qué parte usa la pantalla.',
+    viaje:'Traza dos flechas: una para la petición y otra para la respuesta. Marca quién inició la consulta.',
+    direccion:'Separa la acción de la ruta y sustituye cada hueco por el identificador concreto antes de leerla de nuevo.',
+    rest:'Toma una ficha y compara qué cambia si la consultas, creas o eliminas. La acción forma parte de la petición.',
+    mensajes:'Separa la respuesta en estado, cabeceras y cuerpo. Pregunta qué información aporta cada parte.',
+    familias:'Compara qué intercambia cada opción, dónde se ejecuta y qué aplicación la usa antes de elegir.',
+    avisos:'Dibuja quién espera y quién envía un aviso cuando cambia el pedido. Compara esa secuencia con preguntar una y otra vez.',
+    acceso:'Separa dos preguntas: quién se presenta y qué operación tiene permiso para hacer.'
+  };
+  return {id,title:item.title,goal:item.goal,rule:item.idea,analogy:item.alternate,example:item.example,
+    alternatives:[repair[id]],questions:item.questions.map(q=>({type:'choice',prompt:q[0],options:q[1],answer:q[2],why:q[3],hint:item.alternate})),video};
+}
+function courseUnits(stage){
+  if(stage===1)return [courseFocus('c1','algoritmo'),courseFocus('c2','variable'),courseFocus('b1','logica'),courseFocus('b2','logica'),
+    {...courseExtra.or,id:'or'}, {...courseExtra.not,id:'not'}];
+  if(stage===2)return [courseFocus('e1','python'),courseFocus('c3','python-if'),courseFocus('c4','python-for'),
+    courseFocus('e2','python-for'),courseFocus('e3','python-listas'),{...courseExtra.funciones,id:'funciones'}];
+  if(stage===3)return [courseClinical('direccion','tcp'),courseClinical('socket','mostrador'),courseCase('turnos','mostrador'),
+    courseCase('flujo','tcp'),{...courseExtra.ventana,id:'ventana'},courseCase('muestras','muestras')];
+  if(stage===4)return ['contrato','viaje','direccion','rest','mensajes','familias','avisos','acceso'].map((id,i)=>
+    courseCafe(id,['ficha','http','rest','rest','http','ficha',null,null][i]));
+  if(stage===5)return [courseFocus('j1','sql'),{...courseExtra.proyecto,id:'proyecto'}, {...courseExtra.guardar,id:'guardar'}, {...courseExtra.pruebas,id:'pruebas'}];
+  return [];
+}
+
+function courseNormalize(raw){
+  const result={};
+  if(!isRecord(raw))return result;
+  for(let stage=1;stage<=masteryLessons.length;stage++){
+    const item=raw[stage],units=courseUnits(stage);
+    if(!isRecord(item))continue;
+    const solved={};
+    for(const unit of units){
+      const count=item.solved?.[unit.id];
+      if(Number.isInteger(count)&&count>0)solved[unit.id]=Math.min(count,unit.questions.length);
+    }
+    result[stage]={
+      unit:Number.isInteger(item.unit)?Math.max(0,Math.min(item.unit,units.length-1)):0,
+      phase:['learn','practice','exam','done'].includes(item.phase)?item.phase:'learn',
+      solved,at:campusDate(item.at)
+    };
+  }
+  return result;
+}
+function courseMerge(left,right){
+  const a=courseNormalize(left),b=courseNormalize(right),out={};
+  for(let stage=1;stage<=masteryLessons.length;stage++){
+    if(!a[stage]&&!b[stage])continue;
+    if(!a[stage]||!b[stage]){out[stage]=a[stage]||b[stage];continue;}
+    const newer=b[stage].at>a[stage].at?b[stage]:a[stage],solved={};
+    for(const unit of courseUnits(stage)){
+      const count=Math.max(a[stage].solved[unit.id]||0,b[stage].solved[unit.id]||0);
+      if(count)solved[unit.id]=count;
+    }
+    out[stage]={...newer,solved};
+  }
+  return out;
+}
+function courseRecord(stage){
+  const existing=campusState().courses[stage];
+  if(existing)return existing;
+  const units=courseUnits(stage),solved={};
+  for(const unit of units){
+    if(FOCUS[unit.id]&&(state.focus.completed[unit.id]||state.complete[unit.id]))solved[unit.id]=unit.questions.length;
+    else if(FOCUS[unit.id]&&state.focus.sessions[unit.id]?.solved){
+      const results=state.focus.sessions[unit.id].solved;
+      const firstFalse=results.findIndex(value=>value!==true);
+      const count=firstFalse<0?unit.questions.length:Math.min(firstFalse,unit.questions.length);
+      if(count)solved[unit.id]=count;
+    }else if(campusState().cases[unit.id]?.done)solved[unit.id]=unit.questions.length;
+  }
+  const first=units.findIndex(u=>(solved[u.id]||0)<u.questions.length);
+  return {unit:first<0?units.length-1:first,phase:first<0?'practice':'learn',solved,at:0};
+}
+function courseSave(stage,patch){
+  const courses=campusState().courses,old=courses[stage];
+  courses[stage]={...courseRecord(stage),...patch,at:Date.now()};
+  if(save())return true;
+  if(old)courses[stage]=old;else delete courses[stage];
+  return false;
+}
+function courseCompleteCount(stage,record){
+  return courseUnits(stage).filter(unit=>(record.solved[unit.id]||0)>=unit.questions.length).length;
+}
+function courseGo(stage,patch){
+  if(!courseSave(stage,patch))return;
+  courseView(stage);
+  window.scrollTo({top:0,behavior:'instant'});
+  document.querySelector('#course-heading')?.focus({preventScroll:true});
+}
+function courseVideoMarkup(id){
+  const v=campusExternal[id];
+  if(!v)return '';
+  const fragment=v.start!==undefined&&v.end!==undefined?' · Fragmento '+campusTime(v.end-v.start):'';
+  const link='https://www.youtube.com/watch?v='+v.youtube+(v.start?'&t='+v.start+'s':'');
+  return '<section class="course-video-section"><h2>Una explicación en video</h2><p>'+esc(v.look)+'</p>'+
+    '<div class="new-youtube" id="course-player"><button type="button" class="new-play" id="course-play"><img src="'+deskPhotos[v.photo]+'" alt=""><span><b aria-hidden="true">▶</b> Ver video en esta clase</span></button></div>'+
+    '<p class="course-video-caption">'+esc(v.title)+' · '+esc(v.author)+' · '+esc(v.language)+fragment+'</p>'+
+    '<p class="course-video-caption">Usa CC para activar los subtítulos disponibles. <a href="'+esc(link)+'" target="_blank" rel="noopener noreferrer">Abrir el video en YouTube</a></p></section>';
+}
+function courseBindVideo(id){
+  if(!id||!$('#course-play'))return;
+  const video=campusExternal[id];
+  $('#course-play').onclick=()=>{
+    const params=new URLSearchParams({rel:'0',hl:'es',cc_load_policy:'1',cc_lang_pref:'es',autoplay:'1'});
+    if(video.start!==undefined)params.set('start',String(video.start));
+    if(video.end!==undefined)params.set('end',String(video.end));
+    const frame=document.createElement('iframe');
+    frame.src='https://www.youtube-nocookie.com/embed/'+video.youtube+'?'+params.toString();
+    frame.title=video.title+' · '+video.author;
+    frame.setAttribute('allow','accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share');
+    frame.setAttribute('allowfullscreen','');
+    frame.referrerPolicy='strict-origin-when-cross-origin';
+    $('#course-player').replaceChildren(frame);
+    frame.focus();
+  };
+}
+function courseTcpLesson(){
+  return '<section class="course-block"><h2>1. ¿Qué está sucediendo?</h2>'+
+    '<p>Una computadora envía un archivo a otra. TCP necesita saber qué bytes ya envió, cuáles han sido confirmados y cuántos puede enviar antes de recibir más confirmaciones.</p>'+
+    '<h2>2. Los conceptos que necesitas</h2><dl class="course-definitions">'+
+    '<dt>Byte</dt><dd>Una unidad de información formada por ocho bits. Un archivo contiene muchos bytes.</dd>'+
+    '<dt>SEQ · número de secuencia</dt><dd>Identifica la posición de los bytes en el flujo. En este ejercicio usaremos 15.000 como el número del próximo byte que el emisor enviará.</dd>'+
+    '<dt>ACK · confirmación</dt><dd>Indica el siguiente byte que el receptor espera. ACK = 14.001 confirma de forma acumulada los bytes anteriores hasta el 14.000.</dd>'+
+    '<dt>RWND · ventana de recepción</dt><dd>Es el espacio que el receptor anuncia al emisor. Ayuda a evitar que el receptor reciba más datos de los que puede aceptar.</dd>'+
+    '<dt>CWND · ventana de congestión</dt><dd>Es un límite que mantiene el emisor sobre los datos pendientes de confirmación. Ayuda a regular la carga que introduce en la red.</dd></dl>'+
+    '<h2>3. Dos límites distintos</h2><div class="course-tcp-analogy"><div><strong>El receptor · RWND</strong><p>Imagina una bandeja de capacidad limitada. El receptor anuncia cuánto espacio tiene.</p></div>'+
+    '<div><strong>La red · CWND</strong><p>Imagina un pasillo por el que circulan cajas. El emisor limita cuántas mantiene sin confirmar para no sobrecargar el camino.</p></div></div>'+
+    '<h2>4. El ejercicio, paso a paso</h2><p>Suponemos una secuencia continua de datos, sin números de secuencia que se reinicien.</p>'+
+    '<div class="course-tcp-table"><table><caption>Datos del ejercicio</caption><tbody>'+
+    '<tr><th scope="row">Último byte confirmado</th><td>14.000</td></tr><tr><th scope="row">ACK · próximo byte esperado</th><td>14.001</td></tr>'+
+    '<tr><th scope="row">Próximo byte que se enviará</th><td>15.000</td></tr><tr><th scope="row">RWND · ventana de recepción</th><td>3.000 bytes</td></tr>'+
+    '<tr><th scope="row">CWND · ventana de congestión</th><td>2.000 bytes</td></tr></tbody></table></div>'+
+    '<div class="course-sequence" aria-label="Secuencia de bytes del ejemplo"><div><strong>Hasta 14.000</strong><span>Confirmados</span></div>'+
+    '<div><strong>14.001 a 14.999</strong><span>999 pendientes</span></div><div><strong>15.000</strong><span>Próximo por enviar</span></div></div>'+
+    '<ol class="course-steps"><li><strong>Cuenta lo pendiente.</strong> Desde 14.001 hasta 14.999 hay <strong>999 bytes</strong>. Se calcula 15.000 − 14.001 = 999.</li>'+
+    '<li><strong>Comprueba la recepción.</strong> RWND es 3.000 bytes. Al restar los 999 pendientes quedan 2.001 bytes.</li>'+
+    '<li><strong>Comprueba la congestión.</strong> CWND es 2.000 bytes. Al restar los 999 pendientes quedan 1.001 bytes.</li>'+
+    '<li><strong>Elige el límite menor.</strong> En este modelo se pueden enviar <strong>1.001 bytes adicionales</strong>.</li></ol>'+
+    '<div class="new-worked"><strong>¿De dónde sale 1.000?</strong><p>Si redondeas los 999 bytes pendientes a 1.000, el resultado aproximado es 1.000 bytes adicionales. Con los valores exactos del ejercicio son 1.001.</p></div>'+
+    '<p class="course-note">El cálculo usa un modelo simplificado de datos pendientes. En una conexión real también influyen retransmisiones, tamaño de segmento y otras reglas de TCP.</p></section>'+
+    '<section class="course-block"><h2>5. Prueba el simulador</h2><p>Cambia los números y observa cómo los bytes pendientes ocupan espacio en ambas ventanas.</p>'+
+    '<div class="course-tcp-sim"><div class="course-tcp-inputs">'+
+    '<label>ACK · siguiente byte esperado<input id="tcp-ack" type="number" min="0" max="100000000" step="1" value="14001"></label>'+
+    '<label>Próximo byte que se enviará<input id="tcp-next" type="number" min="0" max="100000000" step="1" value="15000"></label>'+
+    '<label>RWND · recepción (bytes)<input id="tcp-rwnd" type="number" min="0" max="100000000" step="1" value="3000"></label>'+
+    '<label>CWND · congestión (bytes)<input id="tcp-cwnd" type="number" min="0" max="100000000" step="1" value="2000"></label></div>'+
+    '<p id="tcp-error" role="alert"></p><div id="tcp-output" aria-live="polite"><p>Bytes pendientes <strong id="tcp-flight"></strong></p>'+
+    '<div class="course-tcp-row"><span>Recepción · RWND</span><div class="course-tcp-bar"><span id="tcp-rwnd-used"></span></div><strong id="tcp-rwnd-free"></strong></div>'+
+    '<div class="course-tcp-row"><span>Congestión · CWND</span><div class="course-tcp-bar"><span id="tcp-cwnd-used"></span></div><strong id="tcp-cwnd-free"></strong></div>'+
+    '<div class="course-tcp-result"><span>Bytes adicionales en este modelo</span><strong id="tcp-send"></strong><code id="tcp-formula"></code></div></div>'+
+    '<button type="button" id="tcp-reset">Restablecer ejercicio</button></div>'+
+    '<p class="course-note">Para comparar con la aproximación de 1.000 pendientes, cambia el próximo byte a 15.001.</p>'+
+    '<p>Fuentes técnicas: <a href="https://www.rfc-editor.org/rfc/rfc9293.html" target="_blank" rel="noopener noreferrer">RFC 9293 · TCP</a> y <a href="https://www.rfc-editor.org/rfc/rfc5681.html" target="_blank" rel="noopener noreferrer">RFC 5681 · Control de congestión</a>.</p></section>';
+}
+function courseBindTcp(){
+  const ids=['ack','next','rwnd','cwnd'];
+  const fields=Object.fromEntries(ids.map(id=>[id,$('#tcp-'+id)]));
+  function draw(){
+    const raw=Object.fromEntries(ids.map(id=>[id,fields[id].value]));
+    const valid=ids.every(id=>/^\d+$/.test(raw[id])&&Number.isSafeInteger(Number(raw[id]))&&Number(raw[id])<=100000000);
+    const values=Object.fromEntries(ids.map(id=>[id,Number(raw[id])]));
+    const error=$('#tcp-error'),output=$('#tcp-output');
+    if(!valid||values.next<values.ack){
+      error.textContent='Escribe enteros entre 0 y 100.000.000. El próximo byte debe ser igual o mayor que el ACK.';
+      output.hidden=true;return;
+    }
+    error.textContent='';output.hidden=false;
+    const flight=values.next-values.ack,receive=Math.max(0,values.rwnd-flight),congestion=Math.max(0,values.cwnd-flight);
+    const amount=Math.max(0,Math.min(values.rwnd,values.cwnd)-flight);
+    const fmt=n=>n.toLocaleString('es-ES',{useGrouping:'always'})+' bytes';
+    $('#tcp-flight').textContent=fmt(flight);
+    $('#tcp-rwnd-free').textContent=fmt(receive)+' disponibles';
+    $('#tcp-cwnd-free').textContent=fmt(congestion)+' disponibles';
+    $('#tcp-rwnd-used').style.width=(values.rwnd?Math.min(100,100*flight/values.rwnd):0)+'%';
+    $('#tcp-cwnd-used').style.width=(values.cwnd?Math.min(100,100*flight/values.cwnd):0)+'%';
+    $('#tcp-send').textContent=fmt(amount);
+    $('#tcp-formula').textContent='máx(0, mín('+values.rwnd+', '+values.cwnd+') − '+flight+') = '+amount;
+  }
+  ids.forEach(id=>fields[id].oninput=draw);
+  $('#tcp-reset').onclick=()=>{for(const [id,value] of Object.entries({ack:14001,next:15000,rwnd:3000,cwnd:2000}))fields[id].value=String(value);draw();};
+  draw();
+}
+function courseHeader(stage,record,units){
+  const completed=courseCompleteCount(stage,record);
+  return '<a class="course-exit" href="#/ruta">← Volver al plan de estudios</a>'+
+    '<div class="course-progress"><span>Etapa '+stage+' de 5 · '+esc(masteryLessons[stage-1].name)+'</span><span>'+completed+' de '+units.length+' lecciones</span></div>'+
+    '<progress class="course-progress-bar" max="'+units.length+'" value="'+completed+'" aria-label="Lecciones completadas"></progress>';
+}
+function courseIndex(stage,record,units){
+  const first=units.findIndex(u=>(record.solved[u.id]||0)<u.questions.length),last=first<0?units.length-1:first;
+  return '<details class="course-index"><summary>Ver el orden de las lecciones</summary><ol>'+units.map((u,i)=>{
+    const done=(record.solved[u.id]||0)>=u.questions.length,open=i<=last||!!campusState().mastery[stage];
+    return '<li><button type="button" data-course-unit="'+i+'" '+(!open?'disabled':'')+'>'+(i+1)+'. '+esc(u.title)+' <span>'+(done?'Completada':open?'Disponible':'Bloqueada')+'</span></button></li>';
+  }).join('')+'</ol></details>';
+}
+function courseBindIndex(stage){
+  $$('[data-course-unit]').forEach(button=>button.onclick=()=>courseGo(stage,{unit:Number(button.dataset.courseUnit),phase:'learn'}));
+}
+function courseQuestion(stage,record,unit){
+  const host=$('#course-question'),solved=record.solved[unit.id]||0,total=unit.questions.length;
+  if(solved>=total){
+    host.innerHTML='<div class="course-question-done"><strong>✓ Las '+total+' preguntas están resueltas.</strong><p>Puedes volver a leer esta lección antes de seguir.</p></div>';
+    const next=$('#course-next');if(next)next.hidden=false;
+    return;
+  }
+  const q=unit.questions[solved];
+  host.innerHTML='<p class="new-kicker">Pregunta '+(solved+1)+' de '+total+'</p><h3>'+esc(q.prompt)+'</h3>'+
+    '<form id="course-form"><fieldset><legend>'+(q.type==='choice'?'Elige una respuesta':'Escribe tu respuesta')+'</legend>'+
+    (q.type==='choice'?q.options.map((option,i)=>'<label class="course-choice"><input type="radio" name="answer" value="'+i+'"><span>'+esc(option)+'</span></label>').join(''):
+      '<input name="answer" type="text" inputmode="'+(q.type==='num'?'decimal':'text')+'" autocomplete="off" aria-label="Tu respuesta">')+
+    '</fieldset><button class="camp-primary" type="submit">Comprobar respuesta</button></form><div id="course-feedback" role="status"></div>';
+  if(['turnos','flujo','muestras'].includes(unit.id)&&localTutorPage()){
+    campusTutorStatus().then(status=>{
+      if(!status?.disponible||!host.isConnected||(courseRecord(stage).solved[unit.id]||0)!==solved)return;
+      const button=document.createElement('button');button.type='button';button.textContent='Pedir otra pista al tutor local';
+      button.className='course-ai';host.append(button);
+      button.onclick=async()=>{
+        button.disabled=true;const feedback=$('#course-feedback');feedback.textContent='El tutor está eligiendo una pista…';
+        try{
+          const answer=await campusTutorAnswer({caso:unit.id,pregunta:solved+1});
+          if(host.isConnected&&(courseRecord(stage).solved[unit.id]||0)===solved)feedback.textContent='Tutor local · '+answer;
+        }catch{
+          if(host.isConnected&&(courseRecord(stage).solved[unit.id]||0)===solved)feedback.textContent=q.hint;
+        }finally{button.disabled=false;}
+      };
+    });
+  }
+  $('#course-form').onsubmit=event=>{
+    event.preventDefault();
+    const raw=String(new FormData(event.currentTarget).get('answer')??'').trim();
+    const feedback=$('#course-feedback');
+    if(!raw){feedback.textContent='Elige o escribe una respuesta para comprobarla.';return;}
+    let correct;
+    if(q.type==='num'){const value=Number(raw.replace(',','.'));correct=Number.isFinite(value)&&Math.abs(value-q.answer)<1e-9;}
+    else if(q.type==='choice')correct=raw===String(q.answer);
+    else correct=raw.toLowerCase().replace(/\s/g,'')===String(q.answer).toLowerCase().replace(/\s/g,'');
+    if(!correct){
+      const alternate=unit.alternatives?.[0]||unit.analogy;
+      feedback.innerHTML='<div class="course-repair"><strong>Vamos a mirarlo de otra manera</strong><p>'+esc(alternate)+'</p><p>'+esc(q.hint)+'</p></div>';
+      return;
+    }
+    const latest=courseRecord(stage),results={...latest.solved,[unit.id]:solved+1};
+    if(!courseSave(stage,{solved:results}))return;
+    host.querySelectorAll('input,button').forEach(el=>el.disabled=true);
+    feedback.innerHTML='<div class="course-correct"><strong>✓ Correcto</strong><p>'+esc(q.why)+'</p><button type="button" id="course-continue">'+(solved+1===total?'Continuar':'Siguiente pregunta')+'</button></div>';
+    $('#course-continue').onclick=()=>{
+      courseQuestion(stage,courseRecord(stage),unit);
+      const target=host.querySelector('h3')||$('#course-next');
+      if(target){target.tabIndex=-1;target.focus({preventScroll:true});}
+    };
+    $('#course-continue').focus();
+  };
+}
+function courseLearn(stage,record,units){
+  const index=record.unit,unit=units[index],solved=record.solved[unit.id]||0,done=solved>=unit.questions.length;
+  const optional=unit.details?.length?'<details class="course-detail"><summary>Profundizar en este concepto</summary>'+unit.details.map(p=>'<p>'+esc(p)+'</p>').join('')+'</details>':'';
+  const main=unit.special==='tcp'?courseTcpLesson():
+    '<section class="course-block"><h2>1. ¿Qué está sucediendo?</h2><p>'+esc(unit.goal)+'</p>'+
+    '<h2>2. La idea explicada desde cero</h2><p>'+esc(unit.rule)+'</p><div class="new-worked"><strong>Una analogía para verlo</strong><p>'+esc(unit.analogy)+'</p></div>'+
+    '<h2>3. Un ejemplo concreto</h2><div class="course-example">'+esc(unit.example).replace(/\n/g,'<br>')+'</div>'+optional+
+    (FOCUS[unit.id]?focusExtraLab(unit.id)+focusMiniLab(unit.id):'')+
+    (unit.source?'<p class="course-note"><a href="'+esc(unit.source.url)+'" target="_blank" rel="noopener noreferrer">'+esc(unit.source.label)+'</a></p>':'')+'</section>';
+  shellView('<article class="camp-page camp-reading course-page">'+courseHeader(stage,record,units)+courseIndex(stage,record,units)+
+    '<header class="course-title"><p class="new-kicker">Lección '+(index+1)+' de '+units.length+'</p><h1 id="course-heading" tabindex="-1">'+esc(unit.title)+'</h1><p>'+esc(unit.goal)+'</p>'+
+    '<button type="button" class="course-skip" id="course-skip">Ya lo conozco · Ir a las preguntas</button></header>'+
+    main+courseVideoMarkup(unit.video)+
+    '<section class="course-block" id="course-questions"><h2>'+(unit.special==='tcp'?'6. Comprueba si lo entendiste':'Comprueba si lo entendiste')+'</h2>'+
+    '<p>Resuelve las tres preguntas. Si una respuesta no encaja, verás otra explicación antes de intentarlo de nuevo.</p><div id="course-question"></div></section>'+
+    '<nav class="course-bottom" aria-label="Navegación de la lección">'+(index>0?'<button type="button" id="course-prev">← Lección anterior</button>':'<a href="#/ruta">Salir y guardar</a>')+
+    '<button type="button" class="camp-primary" id="course-next" '+(done?'':'hidden')+'>'+(index+1===units.length?'Ir al reto práctico':'Siguiente lección')+'</button></nav></article>');
+  courseBindIndex(stage);courseBindVideo(unit.video);if(unit.special==='tcp')courseBindTcp();
+  if(FOCUS[unit.id])bindFocus(unit.id);
+  $('#course-skip').onclick=()=>$('#course-questions').scrollIntoView({block:'start',behavior:'smooth'});
+  courseQuestion(stage,record,unit);
+  if(index>0)$('#course-prev').onclick=()=>courseGo(stage,{unit:index-1,phase:'learn'});
+  $('#course-next').onclick=()=>courseGo(stage,index+1===units.length?{phase:'practice'}:{unit:index+1,phase:'learn'});
+}
+function coursePractice(stage,record,units){
+  const lesson=masteryLessons[stage-1],id=lesson.practice,sim=simulations[id];
+  const complete=!!state.academy.junior.simulations[id];
+  shellView('<article class="camp-page camp-reading course-page">'+courseHeader(stage,record,units)+
+    '<header class="course-title"><p class="new-kicker">Después de las lecciones · Reto práctico</p><h1 id="course-heading" tabindex="-1">'+esc(sim.title)+'</h1><p>'+esc(sim.idea)+'</p></header>'+
+    '<section class="course-block"><div class="new-worked"><strong>Tu encargo</strong><p>'+esc(sim.mission)+'</p></div>'+
+    '<div class="ls-workbench course-workbench"><section class="ls-controls"><h2>Prueba tus datos</h2><div id="ls-controls"></div></section>'+
+    '<section class="ls-output"><h2>Resultado</h2><pre id="ls-result" aria-live="polite">Aquí verás el resultado al enviar tu intento.</pre></section></div>'+
+    '<p id="course-practice-status" role="status">'+(complete?'✓ Reto resuelto. Puedes repetirlo.':'Resuelve el encargo para continuar.')+'</p><div id="ls-extra"></div></section>'+
+    '<nav class="course-bottom" aria-label="Navegación del reto"><button id="course-review" type="button">← Volver a la última lección</button>'+
+    '<button id="course-to-exam" type="button" class="camp-primary" '+(complete?'':'hidden')+'>Ir a la comprobación final</button></nav></article>');
+  const result=$('#ls-result'),status=$('#course-practice-status'),next=$('#course-to-exam');
+  function show(message,passed=false){
+    result.textContent=message;
+    if(!passed)return;
+    if(!state.academy.junior.simulations[id]){
+      state.academy.junior.simulations[id]=Date.now();
+      if(!save()){delete state.academy.junior.simulations[id];return;}
+      status.textContent='✓ Reto resuelto · Ganaste 10 puntos.';
+    }else status.textContent='✓ Reto resuelto. Puedes continuar.';
+    next.hidden=false;
+  }
+  simulationActivities[id]($('#ls-controls'),show,$('#ls-extra'));
+  $('#course-review').onclick=()=>courseGo(stage,{unit:units.length-1,phase:'learn'});
+  next.onclick=()=>courseGo(stage,{phase:'exam'});
+}
+function courseExam(stage,record,units){
+  const lesson=masteryLessons[stage-1];
+  if(!state.academy.junior.simulations[lesson.practice])return courseGo(stage,{phase:'practice'});
+  const saved=campusState().attempt;
+  let answers=saved?.stage===stage?[...saved.answers]:[];
+  function store(){
+    const old=campusState().attempt;
+    campusState().attempt={stage,answers:[...answers],at:Date.now()};
+    if(save())return true;
+    campusState().attempt=old;return false;
+  }
+  function draw(){
+    if(answers.length===lesson.questions.length)return finish();
+    const index=answers.length,q=lesson.questions[index];
+    shellView('<article class="camp-page camp-reading course-page">'+courseHeader(stage,courseRecord(stage),units)+
+      '<header class="course-title"><p class="new-kicker">Comprobación final · Pregunta '+(index+1)+' de '+lesson.questions.length+'</p>'+
+      '<h1 id="course-heading" tabindex="-1">'+esc(q.q)+'</h1><p>Para abrir la siguiente etapa necesitas acertar las cuatro preguntas en un mismo intento.</p></header>'+
+      '<form class="camp-paper mastery-question" id="course-exam-form"><fieldset><legend>Elige una respuesta</legend>'+
+      q.options.map((option,i)=>'<label><input type="radio" name="answer" value="'+i+'" required><span>'+esc(option)+'</span></label>').join('')+
+      '</fieldset><button type="submit" class="camp-primary">'+(index===lesson.questions.length-1?'Ver resultado':'Siguiente pregunta')+'</button></form>'+
+      '<nav class="course-bottom"><button type="button" id="course-back-practice">← Volver al reto práctico</button><a href="#/ruta">Salir y guardar</a></nav></article>');
+    $('#course-back-practice').onclick=()=>courseGo(stage,{phase:'practice'});
+    $('#course-exam-form').onsubmit=event=>{
+      event.preventDefault();const selected=event.currentTarget.querySelector('input:checked');if(!selected)return;
+      answers.push(Number(selected.value));if(!store()){answers.pop();return;}
+      draw();$('#course-heading')?.focus({preventScroll:true});
+    };
+  }
+  function finish(){
+    const wrong=lesson.questions.map((q,i)=>answers[i]===q.ok?null:q).filter(Boolean);
+    if(!wrong.length){
+      const old=campusState().mastery[stage],attempt=campusState().attempt;
+      campusState().mastery[stage]=old||Date.now();campusState().attempt=null;
+      if(!courseSave(stage,{phase:'done'})){
+        if(old)campusState().mastery[stage]=old;else delete campusState().mastery[stage];
+        campusState().attempt=attempt;return;
+      }
+      return courseFinish(stage,courseRecord(stage),units);
+    }
+    campusState().attempt=null;save();
+    shellView('<article class="camp-page camp-reading course-page">'+courseHeader(stage,courseRecord(stage),units)+
+      '<header class="course-title"><p class="new-kicker">Resultado · '+(lesson.questions.length-wrong.length)+' de '+lesson.questions.length+'</p>'+
+      '<h1 id="course-heading" tabindex="-1">Vamos a repasar</h1><p>Para abrir la siguiente etapa necesitas cuatro aciertos en un mismo intento. Puedes revisar estas pistas y probar de nuevo.</p></header>'+
+      '<section class="camp-paper">'+wrong.map(q=>'<div class="mastery-help"><h3>'+esc(q.q)+'</h3><p>'+esc(q.tip)+'</p></div>').join('')+
+      '<div class="camp-actions"><button class="camp-primary" id="course-retry">Intentarlo de nuevo</button><button id="course-review-lessons">Repasar las lecciones</button></div></section></article>');
+    $('#course-retry').onclick=()=>{answers=[];draw();};
+    $('#course-review-lessons').onclick=()=>courseGo(stage,{unit:0,phase:'learn'});
+  }
+  draw();
+}
+function courseFinish(stage,record,units){
+  const lesson=masteryLessons[stage-1];
+  const extras=courseSupplement[stage].length
+    ?'<details class="course-detail"><summary>Lecciones adicionales para profundizar</summary><ul>'+courseSupplement[stage].map(id=>'<li><a href="#/enfoque/'+id+'">'+esc(byId[id].title)+'</a></li>').join('')+'</ul></details>':'';
+  const rooms=courseSupplementRooms[stage].length
+    ?'<details class="course-detail"><summary>Más prácticas de esta etapa</summary><ul>'+courseSupplementRooms[stage].map(id=>'<li><a href="#/sala/'+id+'">'+esc(academyRoomDef(id).title)+'</a></li>').join('')+'</ul></details>':'';
+  const next=stage<masteryLessons.length
+    ?'<a class="camp-primary" href="#/etapa/'+(stage+1)+'">Ir a la etapa '+(stage+1)+' · '+esc(masteryLessons[stage].name)+'</a>'
+    :'<a class="camp-primary" href="#/mi-api">Construir mi API en Python</a><a href="#/certificado">Ver mi certificado</a>';
+  const notes=units.slice(0,5).map(unit=>'<li>'+esc(unit.rule)+'</li>').join('');
+  shellView('<article class="camp-page camp-reading course-page">'+courseHeader(stage,record,units)+
+    '<header class="course-title"><p class="new-kicker">Etapa completada</p><h1 id="course-heading" tabindex="-1">Terminaste '+esc(lesson.name)+'</h1>'+
+    '<p>Resolviste el reto y acertaste las cuatro preguntas. Tu avance y tus puntos están guardados en este navegador.</p></header>'+
+    '<section class="camp-paper"><h2>Tu siguiente paso</h2>'+
+    (stage<masteryLessons.length?'<p>La siguiente etapa ya está abierta. También puedes repasar esta cuando quieras.</p>':'<p>El siguiente paso es construir el catálogo y ejecutar sus pruebas en tu equipo. Después podrás emitir tu certificado de finalización.</p>')+
+    '<div class="camp-actions">'+next+'<button id="course-review-all">Repasar esta etapa</button></div></section>'+
+    '<details class="course-detail"><summary>Guardar las ideas principales</summary><ol>'+notes+'</ol></details>'+extras+rooms+
+    (stage===3?'<details class="course-detail"><summary>Probar TCP y UDP en mi equipo</summary><p>Ejecuta dos programas con Python y observa el intercambio real en tu propio equipo.</p><a href="#/banco/tcp">Abrir práctica TCP y UDP</a></details>':'')+
+    (stage===4?'<details class="course-detail"><summary>Consultar una API real en internet</summary><p>Envía una petición GET a un servicio con datos de ejemplo y observa su respuesta.</p><a href="#/http-real">Abrir consulta HTTP</a></details><details class="course-detail"><summary>Practicar la creación de un producto</summary><p>Sigue una misión guiada con pistas y un tutor local opcional.</p><a href="#/mision">Abrir misión del catálogo</a></details>':'')+
+    '</article>');
+  $('#course-review-all').onclick=()=>courseGo(stage,{unit:0,phase:'learn'});
+}
+function courseView(stage){
+  const units=courseUnits(stage);
+  if(!units.length)return navigate('#/ruta');
+  if(!masteryUnlocked(stage))return masteryPreview(stage);
+  let record=courseRecord(stage);
+  const first=units.findIndex(unit=>(record.solved[unit.id]||0)<unit.questions.length);
+  if(first>=0&&!campusState().mastery[stage]&&(record.unit>first||record.phase!=='learn')){
+    if(!courseSave(stage,{unit:first,phase:'learn'}))return;
+    record=courseRecord(stage);
+  }
+  if(record.phase==='done'&&!campusState().mastery[stage]){
+    if(!courseSave(stage,{phase:'practice'}))return;
+    record=courseRecord(stage);
+  }
+  if(record.phase==='practice')return coursePractice(stage,record,units);
+  if(record.phase==='exam')return courseExam(stage,record,units);
+  if(record.phase==='done')return courseFinish(stage,record,units);
+  return courseLearn(stage,record,units);
+}
+
+function courseOpenLegacy(route,stage){
+  const id=route.id,units=courseUnits(stage);
+  let index=units.findIndex(unit=>unit.id===id);
+  if(route.page==='video')index=units.findIndex(unit=>unit.video===id);
+  if(index>=0){
+    const record=courseRecord(stage);
+    const preceding=units.slice(0,index).every(unit=>(record.solved[unit.id]||0)>=unit.questions.length);
+    if(preceding||campusState().mastery[stage])courseSave(stage,{unit:index,phase:'learn'});
+  }
+  history.replaceState(null,'','#/etapa/'+stage);
+  return courseView(stage);
+}
+
+function courseCertificateFace(record){
+  if(record.version===1)return certFace(record);
+  const date=new Intl.DateTimeFormat('es',{dateStyle:'long'}).format(record.at);
+  return '<div class="field-diploma"><img src="'+fieldLogo+'" alt="Lince"><div>LINCE · FORMACIÓN TECNOLÓGICA</div>'+
+    '<h1>Certificado de finalización</h1><p>Otorgado a</p><h2>'+esc(record.name)+'</h2>'+
+    '<p>por completar las cinco etapas del recorrido, superar sus retos y comprobaciones, y presentar las doce pruebas del catálogo ejecutadas en su equipo.</p>'+
+    '<small>Emitido el '+esc(date)+' · Registro local de aprendizaje de Lince</small></div>';
+}
+function courseCertificate(){
+  const junior=state.academy.junior,record=junior.certificate;
+  const ready=masteryLessons.every((_,i)=>!!campusState().mastery[i+1])&&jrTestCount()===JR.tests.length;
+  const face=record?courseCertificateFace(record):'';
+  shellView('<article class="jr-page field-cert"><a href="#/ruta">← Volver al plan de estudios</a>'+
+    (record?face+'<div class="btn-row"><button class="btn" id="course-print">Imprimir o guardar como PDF</button><button class="btn outline" id="course-export">Descargar certificado HTML</button></div>':
+    '<h1>Mi certificado Lince</h1><p>Para emitirlo, completa las cinco etapas y ejecuta las doce pruebas de tu catálogo en tu equipo. El certificado es un registro de finalización de Lince.</p>')+
+    '<ol class="field-checklist">'+masteryLessons.map((lesson,i)=>'<li><strong>'+(i+1)+'. '+esc(lesson.name)+'</strong><span>'+(campusState().mastery[i+1]?'✓ Etapa completada':'Pendiente')+'</span><a href="#/etapa/'+(i+1)+'">'+(campusState().mastery[i+1]?'Repasar':'Abrir etapa')+'</a></li>').join('')+
+    '<li><strong>Proyecto de catálogo</strong><span>'+jrTestCount()+'/'+JR.tests.length+' pruebas superadas</span><a href="#/mi-api">Abrir proyecto</a></li></ol>'+
+    (!record&&ready?'<form id="course-issue"><label>Nombre para tu certificado<input required maxlength="80" id="course-name" autocomplete="name"></label><button class="btn">Emitir certificado</button></form>':'')+'</article>');
+  if(!record&&ready)$('#course-issue').onsubmit=event=>{
+    event.preventDefault();const name=$('#course-name').value.trim();
+    if(!name){$('#course-name').focus();return;}
+    if(!masteryLessons.every((_,i)=>!!campusState().mastery[i+1])||jrTestCount()!==JR.tests.length)return;
+    junior.certificate={version:2,name,at:Date.now()};
+    if(save())courseCertificate();else junior.certificate=null;
+  };
+  if(record){
+    $('#course-print').onclick=()=>window.print();
+    $('#course-export').onclick=()=>academyDownload('certificado-lince.html','<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Certificado Lince</title><style>'+fieldCertificateCSS+'</sty'+'le><main>'+courseCertificateFace(record)+'</main></html>','text/html;charset=utf-8');
+  }
+}
+
 const campusSources={
   python:['Python · Cómo usar sockets','https://docs.python.org/es/3/howto/sockets.html','Servidor de escucha, conexión aceptada y lectura parcial de bytes.'],
   socket:['Python · Biblioteca socket','https://docs.python.org/es/3/library/socket.html','Operaciones de los dos programas que puedes ejecutar en tu equipo.'],
@@ -2699,7 +3319,7 @@ const campusPathNames=['Instrucciones y variables','Programación en Python','Re
 const campusPathGoals=['Sigue en papel cómo cambia el stock tras una venta.','Convierte el texto de un formulario en números que puedas sumar.','Conecta dos procesos y observa qué recibe cada uno.','Pide una ficha, interpreta la respuesta y corrige una ruta.','Guarda un producto y recupéralo después de reiniciar.'];
 const campusCaseIds=Object.keys(campusCases);
 const campusDate=n=>Number.isSafeInteger(n)&&n>0&&n<8640000000000000?n:0;
-function emptyCampus(){return {cases:{},mastery:{},attempt:null,httpDone:0,last:'',at:0,focus:false,focusAt:0};}
+function emptyCampus(){return {cases:{},courses:{},mastery:{},attempt:null,httpDone:0,last:'',at:0,focus:false,focusAt:0};}
 function normalizeCampus(raw){
   const out=emptyCampus();
   if(!isRecord(raw))return out;
@@ -2713,6 +3333,7 @@ function normalizeCampus(raw){
   if(typeof raw.last==='string'&&/^#\/(?:caso|leccion|enfoque|taller|apis|prueba|sala|simular|desafio|mision|mi-api)(?:\/[a-z0-9-]{1,50})?$/.test(raw.last)){
     out.last=raw.last;out.at=campusDate(raw.at);
   }
+  out.courses=courseNormalize(raw.courses);
   if(isRecord(raw.mastery))for(let i=1;i<=masteryLessons.length;i++){
     const at=campusDate(raw.mastery[i]);if(at)out.mastery[i]=at;
   }
@@ -2736,6 +3357,7 @@ function mergeCampus(x,y){
     const reviews=right.reviews.length>left.reviews.length?right.reviews:left.reviews.length>right.reviews.length?left.reviews:(right.reviews.at(-1)||0)>(left.reviews.at(-1)||0)?right.reviews:left.reviews;
     out.cases[id]={step:Math.max(left.step,right.step),done:left.done&&right.done?Math.min(left.done,right.done):left.done||right.done,started:left.started||right.started,frame:left.at>right.at?left.frame:right.frame,at:Math.max(left.at,right.at),reviews:[...reviews]};
   }
+  out.courses=courseMerge(a.courses,b.courses);
   out.mastery={...a.mastery,...b.mastery};
   out.httpDone=Math.max(a.httpDone,b.httpDone);
   const leftAttempt=a.attempt,rightAttempt=b.attempt;
@@ -2794,22 +3416,19 @@ function campusBookmark(){
   if(c.last!==hash&&campusDestination(hash)){c.last=hash;c.at=Date.now();save();}
 }
 function campusRecommendation(){
-  const stage=masteryCurrent(),lesson=masteryLessons[stage-1],saved=campusState().last;
-  if(campusState().mastery[stage])return {title:'Has recorrido las cinco etapas',detail:'Puedes repasar los temas y comprobar los requisitos del certificado.',href:'#/certificado',tag:'Recorrido completado',label:'Ver certificado'};
-  if(saved&&masteryStageForRoute({page:saved.split('/')[1],id:saved.split('/')[2]})===stage&&!campusFinished(saved)){
-    const title=campusDestination(saved);
-    if(title)return {title,detail:'Continúa en el punto que guardaste.',href:saved,tag:'Tu actividad reciente',label:'Continuar actividad'};
+  const stage=masteryCurrent(),lesson=masteryLessons[stage-1],record=courseRecord(stage),units=courseUnits(stage);
+  if(stage===masteryLessons.length&&campusState().mastery[stage]){
+    return {title:'Has terminado las cinco etapas',detail:'Continúa con el proyecto real de tu catálogo.',href:'#/mi-api',tag:'Recorrido completado',label:'Abrir el proyecto'};
   }
-  return {title:lesson.title,detail:lesson.intro,href:'#/etapa/'+stage,tag:'Etapa '+stage+' de 5',label:'Continuar etapa'};
+  const title=record.phase==='practice'?'Tu reto práctico':record.phase==='exam'?'Comprobación final':units[record.unit].title;
+  const detail=record.phase==='practice'?'Pon a prueba lo aprendido en esta etapa.':record.phase==='exam'?'Continúa las preguntas finales de la etapa.':units[record.unit].goal;
+  return {title,detail,href:'#/etapa/'+stage,tag:'Etapa '+stage+' de 5 · '+lesson.name,label:record.at?'Continuar mi lección':'Empezar la primera lección'};
 }
 function campusHome(props){
   const rec=campusRecommendation(),current=masteryCurrent(),done=masteryLessons.filter((_,i)=>masteryUnlocked(i+1)&&campusState().mastery[i+1]).length;
-  const due=campusDue().find(id=>masteryUnlocked(campusCases[id].stage));
-  const earlierReview=focusDue().find(id=>masteryUnlocked(masteryStageForRoute({page:'enfoque',id})));
   return h('article',{className:'camp-page campus-new-home'},
     h('header',{className:'new-heading'},h('div',null,h('p',{className:'camp-over'},'Tu espacio de estudio'),h('h1',null,'Aprende a construir sistemas.'),h('p',null,'Un recorrido claro, desde tu primera instrucción hasta una API que funciona.'))),
     h('div',{className:'new-layout'},h('div',{className:'new-main'},
-      due?h('a',{className:'new-review',href:'#/repaso/'+due},'Tienes un repaso pendiente · '+campusCases[due].title):earlierReview?h('button',{className:'new-review',onClick:()=>startFocusReview(earlierReview)},'Tienes un repaso pendiente · '+FOCUS[earlierReview].title):null,
       h('section',{className:'new-feature'},h('div',{className:'new-feature-copy'},h('p',{className:'new-kicker'},rec.tag),h('h2',null,rec.title),h('p',null,rec.detail),
         h('a',{className:'camp-primary',href:rec.href},rec.label)),
         h('div',{className:'new-feature-image'},h('img',{src:JR.photo,alt:'Un escritorio con un ordenador y cuadernos'}))),
@@ -2823,8 +3442,8 @@ function campusHome(props){
       }))),
       h('aside',{className:'new-aside'},h('section',{className:'new-aside-block'},h('p',{className:'new-kicker'},'Tu avance'),h('h2',null,done+' de 5 etapas'),
           h('progress',{max:5,value:done,'aria-label':'Etapas completadas'}),h('p',null,'Cada etapa se abre cuando resuelves la práctica y aciertas las cuatro preguntas de la anterior.')),
-        h('section',{className:'new-aside-block'},h('p',{className:'new-kicker'},'A mano'),h('a',{href:'#/videoteca'},'Videoteca'),h('a',{href:'#/diccionario'},'Diccionario'),h('a',{href:'#/biblioteca'},'Biblioteca'),h('a',{href:'#/logros'},'Mis logros y certificado')),
-        h('section',{className:'new-aside-block new-note'},h('strong',null,'Estudia a tu ritmo'),h('p',null,'Puedes parar al terminar cualquier pregunta. Al volver, encontrarás tu siguiente paso aquí.')))),
+        h('section',{className:'new-aside-block'},h('p',{className:'new-kicker'},'A mano'),h('a',{href:'#/diccionario'},'Diccionario'),h('a',{href:'#/biblioteca'},'Biblioteca'),h('a',{href:'#/logros'},'Mis logros y certificado')),
+        h('section',{className:'new-aside-block new-note'},h('strong',null,'Estudia a tu ritmo'),h('p',null,'Puedes parar cuando quieras. Tu lección y tus respuestas quedan guardadas en este navegador.')))),
     props.children);
 }
 function campusHeader(label,title,desc=''){
@@ -2974,7 +3593,7 @@ function campusVideo(id){
 }
 function campusBench(mode){
   const udp=mode==='udp',id=udp?'muestras':'turnos';
-  shellView('<article class="camp-page camp-reading"><a class="camp-back" href="#/estudio">← Mi campus</a>'+campusHeader('Banco de redes · Python 3.9+','Dos programas en tu equipo','Cada terminal representa un programa distinto. Ambos hablan con 127.0.0.1, la dirección de tu propio equipo.')+
+  shellView('<article class="camp-page camp-reading"><a class="camp-back" href="#/etapa/3">← Volver a la etapa de redes</a>'+campusHeader('Banco de redes · Python 3.9+','Dos programas en tu equipo','Cada terminal representa un programa distinto. Ambos hablan con 127.0.0.1, la dirección de tu propio equipo.')+
     '<nav class="camp-tabs" aria-label="Elegir práctica"><a href="#/banco/tcp" '+(!udp?'aria-current="page"':'')+'>TCP · Caja y cocina</a><a href="#/banco/udp" '+(udp?'aria-current="page"':'')+'>UDP · Sonda y panel</a></nav>'+
     '<section class="camp-paper"><h2>'+(udp?'Publicar y recibir una lectura':'Enviar una comanda y recibir el acuse')+'</h2><p>'+(udp?'Observarás una muestra tardía y otra que el emisor omite a propósito. Podrás cambiar el orden para comprobar en qué se basa la pantalla.':'El servidor prepara el puerto y acepta una conexión. El cliente envía un pedido en dos escrituras y lee la confirmación de la cocina.')+'</p><label class="camp-os">Sistema de tu equipo <select id="camp-os"><option value="python3">Linux o macOS</option><option value="py -3">Windows</option></select></label><ol class="camp-list"><li><strong>Prepara la carpeta</strong><p>Guarda el archivo en una carpeta nueva. Abre dos terminales en esa carpeta. En cada una podrás escribir un comando.</p><button id="camp-download">Descargar redes_lince.py</button></li><li><strong>Terminal 1 · '+(udp?'Abre el panel':'Abre la cocina')+'</strong><pre id="camp-cmd-1"></pre><p>Espera a que aparezca «'+(udp?'Panel listo':'Cocina lista')+'». Deja esta terminal abierta.</p></li><li><strong>Terminal 2 · '+(udp?'Inicia la sonda':'Envía el pedido desde la caja')+'</strong><pre id="camp-cmd-2"></pre><p>'+(udp?'Vuelve a la terminal 1. Deberías ver que el panel conserva la lectura 3 cuando llega la 2 y acaba mostrando 22 °C.':'Busca «Caja: RECIBIDO 42» y comprueba que la cocina anotó el pedido en la primera terminal.')+'</p></li><li><strong>Cambia una cosa y predice qué ocurrirá</strong><p>'+(udp?'En LECTURAS, intercambia las parejas (3, 21) y (2, 19). Vuelve a ejecutar ambos programas. ¿Se descarta ahora la muestra 2?':'Vuelve a ejecutar solo la caja cuando la cocina ya se haya cerrado. ¿En qué se diferencia ese resultado de una conexión que sí recibió respuesta?')+'</p></li></ol><details class="camp-disclosure"><summary>Si un comando falla</summary><p>Si el sistema no encuentra Python, instala Python 3 gratis desde python.org. Si el puerto está ocupado, añade <code>--puerto 8770</code> al final de ambos comandos. Para salir mientras esperas, pulsa Ctrl+C.</p></details></section><div class="camp-actions"><a href="#/caso/'+id+'">Volver al caso guiado →</a><a href="#/prueba/3">Prueba de la etapa de redes →</a></div></article>');
   function commands(){const prefix=$('#camp-os').value+' redes_lince.py ';$('#camp-cmd-1').textContent=prefix+(udp?'panel':'cocina');$('#camp-cmd-2').textContent=prefix+(udp?'sonda':'caja');}
@@ -3135,25 +3754,15 @@ function shellView(body,opts={}){
         <nav class="nav" aria-label="Herramientas principales">
           ${sideLink('estudio','Mi campus','home','#/estudio')}
           ${sideLink('ruta','Plan de estudios','route','#/ruta')}
-          ${sideLink('salas','Prácticas','terminal','#/salas')}
-          ${sideLink('videoteca','Videoteca','book','#/videoteca')}
-          ${sideLink('biblioteca','Biblioteca','notebook','#/biblioteca')}
+          ${sideLink('diccionario','Diccionario','book','#/diccionario')}
+          ${sideLink('logros','Mis logros','check','#/logros')}
         </nav>
-        <details class="nav-more" id="nav-more" ${navMoreOpen||['inicio','practica','cuaderno','mi-api','atlas','tarjetas','diccionario','metodo','proyectos','laboratorio','fuentes','ajustes'].includes(r.page)?'open':''}>
-          <summary>Más herramientas <span aria-hidden="true">⌄</span></summary>
-          <nav class="nav" aria-label="Más herramientas">
-            ${sideLink('inicio','Mi siguiente paso','home','#/inicio')}
-            ${sideLink('practica','Ejercicios y repasos','check','#/practica',dueCount?String(dueCount):'')}
-            ${sideLink('mi-api','Mi primera API','terminal','#/mi-api')}
-            ${sideLink('atlas','Atlas visual','route','#/atlas')}
-            ${sideLink('tarjetas','Tarjetas de memoria','book','#/tarjetas')}
-            ${sideLink('diccionario','Diccionario','book','#/diccionario')}
-            ${sideLink('metodo','Método y fuentes','book','#/metodo')}
-            ${sideLink('enfoque','Una idea paso a paso','check',focusUrl(focusRecommended()))}
+        <details class="nav-more" id="nav-more" ${navMoreOpen?'open':''}>
+          <summary>Herramientas <span aria-hidden="true">⌄</span></summary>
+          <nav class="nav" aria-label="Herramientas">
+            ${sideLink('biblioteca','Biblioteca','notebook','#/biblioteca')}
             ${sideLink('cuaderno','Mi cuaderno','notebook','#/cuaderno')}
-            ${sideLink('proyectos','Mis proyectos','check','#/proyectos')}
-            ${sideLink('laboratorio','Terminal libre','terminal','#/laboratorio')}
-            ${sideLink('fuentes','Fuentes de las clases','book','#/fuentes')}
+            ${sideLink('certificado','Certificado','check','#/certificado')}
             ${sideLink('ajustes','Preferencias','settings','#/ajustes')}
           </nav>
         </details>
@@ -3182,8 +3791,6 @@ function shellView(body,opts={}){
   document.documentElement.dataset.theme=state.theme;
   jrBindMenu();
   mountFieldPhoto(r);
-  campusExtras(r);
-  campusBookmark();
   $('#nav-more').addEventListener('toggle',e=>{navMoreOpen=e.currentTarget.open;});
   $('[data-action="theme"]')?.addEventListener('click',()=>{state.theme=state.theme==='light'?'dark':'light';save();render();});
   $('#search').oninput=ev=>{
@@ -4144,6 +4751,7 @@ function focusLearn(id,s,m){
       <p><strong>Ejemplo resuelto</strong> ${esc(byId[id].editorial.example.problem)}</p>
       <ol>${byId[id].editorial.example.steps.map(([title,explanation])=>`<li><strong>${esc(title)}</strong> ${esc(explanation)}</li>`).join('')}</ol>
     </details>
+    ${courseVideoMarkup({h1:'tcp',h2:'muestras'}[id])}
     ${focusExtraLab(id)}
     ${cafeRelatedPicture(id)}
     ${focusMiniLab(id)}
@@ -4184,7 +4792,7 @@ function focusDone(id,s,m){
     <h2>Tu chuleta de cinco líneas</h2><ol class="focus-cheat">${m.cheat.map(line=>`<li>${esc(line)}</li>`).join('')}</ol>
     <details class="focus-extra"><summary>Un reto para volver dentro de tres días</summary><p>${esc(m.challenge)}</p><label for="focus-reflection" class="small">Tu explicación, cuando vuelvas</label><textarea id="focus-reflection" class="review-prompt" placeholder="Aquí podrás reconstruir la idea sin mirar la chuleta…">${esc(state.focus.reflections[id]||'')}</textarea><p class="small muted">Se guarda como reflexión; no recibe una corrección automática.</p><button class="btn outline smallbtn" id="focus-copy-review">Copiar para revisar con un tutor</button></details>
     <div class="focus-saved">${s.review?'Repaso registrado.':'Repasos disponibles a 1, 3, 7 y 14 días.'} Esto registra la idea inicial; la clase completa conserva su propio avance.</div>
-    <div class="btn-row"><button class="btn primary-focus" id="focus-stop">Por hoy, hecho</button><a class="btn outline" href="${lessonUrl(id)}">Profundizar en esta clase</a></div>
+    <div class="btn-row"><button class="btn primary-focus" id="focus-stop">Por hoy, hecho</button><a class="btn outline" href="#/etapa/${masteryStageForRoute({page:'enfoque',id})}">Volver a mi etapa</a></div>
     <details class="focus-extra"><summary>Quiero repetir las comprobaciones</summary><p>El avance ya guardado se conserva. Probarás con otro juego de ejemplos.</p><button class="btn outline smallbtn" id="focus-repeat">Practicar otra vez</button></details>`;
 }
 function focusPaused(id,s,m){
@@ -4270,12 +4878,13 @@ function renderFocus(id,moveFocus=false){
   if(s.phase==='feedback')body=focusFeedback(id,s,m);
   if(s.phase==='done')body=focusDone(id,s,m);
   if(s.phase==='paused')body=focusPaused(id,s,m);
-  shellView(`<div class="focus-nav"><a href="#/inicio">← Lince</a><a href="${lessonUrl(id)}">Ver la clase completa →</a></div>
+  shellView(`<div class="focus-nav"><a href="#/etapa/${masteryStageForRoute({page:'enfoque',id})}">← Volver a mi etapa</a></div>
     <div class="focus-context"><span>${esc(id.toUpperCase())} · ${esc(byId[id].title)}</span>${focusProof(s)}</div>
     <section class="focus-card" aria-label="Sesión de una idea">${body}</section>
     ${!['level','paused','done'].includes(s.phase)?`<div class="focus-footer"><span>Sin reloj. A tu ritmo.</span><button id="focus-rescue-toggle" aria-expanded="${focusRescueOpen}">Hoy me está costando</button><button data-focus-pause>Guardar y pausar</button></div>${focusRescueOpen?`<aside class="focus-rescue"><p>No necesitas terminar las tres ahora. Puedes mirar otra explicación o guardar un punto para volver.</p><div class="btn-row"><button class="btn outline smallbtn" id="focus-smaller">Explícamelo de otra forma</button><button class="btn outline smallbtn" data-focus-pause>Guardar mi punto y pausar</button></div></aside>`:''}`:''}
   `,{focus:true});
   bindFocus(id);
+  courseBindVideo({h1:'tcp',h2:'muestras'}[id]);
   if(moveFocus){window.scrollTo(0,0);$('#focus-heading')?.focus({preventScroll:true});}
 }
 function focusRepairNow(id,askedHelp=false){
@@ -4885,7 +5494,7 @@ function viewAcademyRoom(id,focus=false,toolFocus=null){
   const r=academyRoomRecord(id);if(r.step===6&&academyRoomSolved(id)===6){viewAcademyRoomComplete(room,r);return;}
   const index=Math.min(5,r.step),task=room.steps[index],solved=!!r.solved[index],count=academyRoomSolved(id),feedback=r.feedback[index];
   const frontier=room.steps.findIndex((_,i)=>!r.solved[i]);
-  shellView(`<div class="academy-breadcrumb"><a href="#/salas/${jrRoomOwner(room.id).id}">← Salas de ${esc(jrRoomOwner(room.id).short)}</a><a href="#/ruta/${jrRoomOwner(room.id).id}">Repasar los conceptos del tema →</a></div>
+  shellView(`<div class="academy-breadcrumb"><a href="#/etapa/${masteryUnitStage[jrRoomOwner(room.id)?.id]||1}">← Volver a mi etapa</a><a href="#/ruta/${jrRoomOwner(room.id).id}">Repasar los conceptos del tema →</a></div>
     <div class="academy-room-head"><div><div class="kicker">${esc(room.category)} · SALA GUIADA</div><h1>${esc(room.title)}</h1><p>${esc(room.scenario)}</p></div><div class="room-status"><div><strong>${count}/6</strong>tareas comprobadas</div><div class="academy-progress"><span style="width:${count/6*100}%"></span></div></div></div>
     <details class="small muted"><summary style="cursor:pointer">Bases recomendadas y lo que vas a practicar</summary><p style="margin-top:12px">${room.lessons.map(id=>`<a href="${lessonUrl(id)}">${esc(byId[id]?.title||id)}</a>`).join(' · ')}</p><p>${room.skills.map(esc).join(' · ')}</p></details>
     <nav class="room-tabs" aria-label="Tareas de la sala">${room.steps.map((t,i)=>`<button data-room-step="${i}" class="${i===index?'current':''} ${r.solved[i]?'completed':''}" ${i>frontier&&frontier!==-1?'disabled':''} ${i===index?'aria-current="step"':''} title="${esc(t.title)}">${r.solved[i]?'✓ ':''}${i+1}. ${i===index?'Ahora':r.solved[i]?'Hecha':'Tarea'}</button>`).join('')}</nav>
@@ -4896,7 +5505,7 @@ function viewAcademyRoom(id,focus=false,toolFocus=null){
       ${feedback?`<div class="room-feedback ${feedback.ok?'good':'try'}" role="status" id="room-feedback" tabindex="-1">${esc(feedback.message)}</div>`:''}
       ${solved?`<div class="btn-row"><button class="btn" id="room-next">${index===5?'Ver mi recorrido completo':'Siguiente tarea →'}</button></div><p class="small muted" style="margin-top:12px">Comprobación guardada${r.solved[index].assisted?' · usaste pistas':''}.</p>`:''}
       <details style="margin-top:24px"><summary class="small" style="cursor:pointer">Mis observaciones de esta sala</summary><label for="room-notes" class="academy-sr-only">Apuntes de la sala</label><textarea id="room-notes" class="academy-note" style="margin-top:12px" placeholder="Qué observé, qué cambié y cómo lo comprobé…">${esc(r.notes)}</textarea></details></section>${academyWorkspace(room,r)}</div>
-    <div class="room-bottom"><a href="#/salas/${jrRoomOwner(room.id).id}">Guardar mi punto y volver al tema</a><button class="btn ghost smallbtn" id="room-reset-environment">Reiniciar solo el entorno</button></div>`);
+    <div class="room-bottom"><a href="#/etapa/${masteryUnitStage[jrRoomOwner(room.id)?.id]||1}">Guardar y volver a mi etapa</a><button class="btn ghost smallbtn" id="room-reset-environment">Reiniciar solo el entorno</button></div>`);
   bindAcademyRoom(room,r);
   if(focus){$('#room-task-title').focus({preventScroll:true});$('#room-task-title').scrollIntoView({block:'start'});}
   if(toolFocus)$('#'+toolFocus)?.focus({preventScroll:true});
@@ -4956,7 +5565,7 @@ function bindAcademyRoom(room,r){
 }
 function viewAcademyRoomComplete(room,r){
   const assisted=Object.values(r.solved).filter(x=>x.assisted).length;
-  shellView(`<div class="academy-breadcrumb"><a href="#/salas">← Salas prácticas</a><span>6/6 tareas comprobadas</span></div><section class="room-complete"><div class="focus-success-mark" aria-hidden="true">✓</div><div class="kicker">UN RECORRIDO CON EVIDENCIA</div><h1>${esc(room.title)}</h1><p>Has completado las seis tareas del escenario${assisted?`, con pistas en ${assisted}`:''}. Estas son las habilidades que has practicado:</p><ul>${room.skills.map(s=>`<li>${esc(s)}</li>`).join('')}</ul><div class="room-feedback good">Cada tarea se comprobó con las respuestas o el estado del entorno requerido. Esta práctica local no acredita el dominio completo de una materia.</div><h2 style="font-family:var(--serif);font-weight:400">Tu informe de práctica</h2><label for="room-final-notes" class="small">Qué observaste, qué cambiaste y cómo lo verificaste</label><textarea class="academy-note" id="room-final-notes">${esc(r.notes)}</textarea><div class="btn-row" style="margin-top:18px"><button class="btn" id="room-export">Descargar mi informe</button><a class="btn outline" href="#/salas">Elegir otra sala</a></div><div class="btn-row" style="margin-top:14px"><button class="btn ghost smallbtn" id="room-revisit">Volver a revisar las tareas</button><a class="tag small" href="#/atlas/${room.guide}">Profundizar con el capítulo ilustrado</a></div></section>`,{narrow:true});
+  shellView(`<div class="academy-breadcrumb"><a href="#/etapa/${masteryUnitStage[jrRoomOwner(room.id)?.id]||1}">← Volver a mi etapa</a><span>6/6 tareas comprobadas</span></div><section class="room-complete"><div class="focus-success-mark" aria-hidden="true">✓</div><div class="kicker">UN RECORRIDO CON EVIDENCIA</div><h1>${esc(room.title)}</h1><p>Has completado las seis tareas del escenario${assisted?`, con pistas en ${assisted}`:''}. Estas son las habilidades que has practicado:</p><ul>${room.skills.map(s=>`<li>${esc(s)}</li>`).join('')}</ul><div class="room-feedback good">Cada tarea se comprobó con las respuestas o el estado del entorno requerido. Esta práctica local no acredita el dominio completo de una materia.</div><h2 style="font-family:var(--serif);font-weight:400">Tu informe de práctica</h2><label for="room-final-notes" class="small">Qué observaste, qué cambiaste y cómo lo verificaste</label><textarea class="academy-note" id="room-final-notes">${esc(r.notes)}</textarea><div class="btn-row" style="margin-top:18px"><button class="btn" id="room-export">Descargar mi informe</button><a class="btn outline" href="#/salas">Elegir otra sala</a></div><div class="btn-row" style="margin-top:14px"><button class="btn ghost smallbtn" id="room-revisit">Volver a revisar las tareas</button><a class="tag small" href="#/atlas/${room.guide}">Profundizar con el capítulo ilustrado</a></div></section>`,{narrow:true});
   $('#room-final-notes').oninput=e=>{r.notes=e.target.value;academySaveRoom(room.id);};
   $('#room-revisit').onclick=()=>{r.step=0;academySaveRoom(room.id);viewAcademyRoom(room.id,true);};
   $('#room-export').onclick=()=>academyDownload(`aula-clara-sala-${room.id}.md`,`# ${room.title}\n\nEntorno: simulación local de Aula Clara.\n\n## Tareas comprobadas\n\n${room.steps.map((s,i)=>`- [x] ${s.title}${r.solved[i]?.assisted?' (con pistas)':''}`).join('\n')}\n\n## Mi razonamiento\n\n${r.notes||'(Sin apuntes todavía)'}\n\n## Registro del entorno\n\n${r.model.log.map(x=>`Comando: ${x.command}\n${x.output}`).join('\n\n')}\n`);
@@ -4967,12 +5576,22 @@ function render(){
   const r=router();
   const required=masteryStageForRoute(r);
   if(r.page!=='etapa'&&required>1&&!masteryUnlocked(required))return masteryPreview(required);
-  if(r.page==='dominio')return masteryExam(Number(r.id));
+  const legacyPages=['leccion','enfoque','taller','caso','repaso','apis','video','videoteca','salas','simular','dominio','guia-api','experimentos'];
+  if((r.page==='ruta'&&r.id)||legacyPages.includes(r.page)){
+    const stage=['videoteca','salas','experimentos'].includes(r.page)&&!r.id?masteryCurrent():required;
+    if(!masteryUnlocked(stage))return masteryPreview(stage);
+    if((r.page==='leccion'||r.page==='enfoque')&&courseSupplement[stage]?.includes(r.id)){
+      if(r.page==='leccion')history.replaceState(null,'','#/enfoque/'+r.id);
+      return renderFocus(r.id);
+    }
+    return courseOpenLegacy(r,stage);
+  }
   if(r.page==='http-real')return masteryHttpLab();
+  if(r.page==='certificado')return courseCertificate();
   if(r.page==='ruta'&&!r.id&&!query.trim())return masteryRoadmap();
   if(r.page==='inicio')return viewStudyDesk();
   if(r.page==='enfoque')return renderFocus(r.id||focusRecommended(),true);
-  if(r.page==='etapa')return campusStage(r.id);
+  if(r.page==='etapa')return courseView(Number(r.id));
   if(r.page==='caso')return campusCaseView(r.id);
   if(r.page==='repaso')return campusCaseView(r.id,{review:true});
   if(r.page==='videoteca')return campusVideos();
