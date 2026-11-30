@@ -155,3 +155,20 @@ html[data-theme=dark] :is(.pixel-panel,.shin-notes,.shin-step-controls,.pixel-le
 .course-page pre{white-space:pre-wrap;overflow-wrap:anywhere}
 .shin-lab{margin:1rem 0;border:1px solid var(--cp-line);padding:1rem}.shin-lab output{display:block;padding:1rem;background:var(--cp-tint);font:1rem/1.6 monospace;white-space:pre-wrap}
 @media(max-width:650px){.pixel-hero-inner{padding-top:160px}.pixel-hero-copy{width:100%;min-height:0;background:linear-gradient(0deg,#1a111b 75%,#20141ecc)}.pixel-hero-art img{height:245px;object-position:70% 45%}.pixel-art-label{display:none}.pixel-hero-art{background:#1a111b}.shin-step-controls{gap:6px}}
+
+.pixel-hero-inner{display:grid;grid-template-columns:minmax(0,.92fr) minmax(0,1.08fr);padding:0}
+.pixel-hero-copy{width:auto;background:linear-gradient(135deg,#291c27,#191219);align-self:stretch;justify-content:center}
+.pixel-hero-art{position:relative;inset:auto;z-index:0;min-width:0}
+.pixel-hero-art img{position:absolute;inset:0;object-position:35% 48%;height:100%;width:100%}
+.pixel-hero .pixel-art-label{z-index:1}
+.pixel-avatar{object-fit:cover;object-position:32% center;width:108px;height:80px;border:1px solid var(--cp-line)}
+.dojo-map-head,.dojo-mentor{display:grid;align-items:center;background:var(--cp-paper);color:var(--cp-ink);overflow:hidden;border:1px solid var(--cp-line)}
+.dojo-map-head{grid-template-columns:minmax(180px,.7fr) 1fr;margin:0 0 1.5rem;min-height:200px;background:#261b26;color:#fff6ed}
+.dojo-map-head img,.dojo-mentor img{width:100%;height:100%;object-fit:cover;min-height:0}
+.dojo-map-head img{max-height:290px;object-position:left center}
+.dojo-map-head div{padding:clamp(16px,4vw,48px)}.dojo-map-head h1{font-size:clamp(2rem,5vw,3.5rem);line-height:1.06;margin:.4em 0;color:#fff6ed}
+.dojo-map-head p{color:#ffebd8}.dojo-mentor{grid-template-columns:clamp(110px,29%,220px) 1fr;margin:1.1rem 0 1.5rem;border-left:4px solid #db824d}
+.dojo-mentor img{max-height:145px;object-position:40% 36%}.dojo-mentor div{padding:clamp(12px,2vw,24px)}.dojo-mentor strong{font-size:1.15rem}.dojo-mentor p{margin:.4em 0 0;line-height:1.5}
+.dojo-syllabus{border:1px solid var(--cp-line);border-top:0;background:var(--cp-paper);padding:.8rem 1.2rem}.dojo-syllabus summary{cursor:pointer;font-weight:650}.dojo-syllabus li{padding:.3em 0}
+@media(min-width:1051px){.pixel-stage-grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(max-width:650px){.pixel-hero-inner{display:flex;flex-direction:column}.pixel-hero-art{height:200px;background:#211824}.pixel-hero-copy{min-height:0}.pixel-hero-art img{height:100%;object-position:30% 36%}.dojo-map-head{grid-template-columns:1fr}.dojo-map-head img{height:145px;object-position:26% 32%}.dojo-mentor{grid-template-columns:96px 1fr}.dojo-mentor img{max-height:none}.dojo-mentor div{padding:12px}}

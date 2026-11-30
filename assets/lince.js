@@ -1138,6 +1138,7 @@ function courseSections(){
   ];
 }
 function renderRoute(){
+  if(query.trim())return searchRoadmap(query);
   const id=router().id;
   const unit=jrUnit(id)||jrUnit('fundamentos');
   if(jrCurrentUnit!==unit.id){jrCurrentUnit=unit.id;jrMapTab='recorrido';}
@@ -1147,7 +1148,7 @@ function renderRoute(){
     $$('.jr-search a').forEach(a=>a.addEventListener('click',()=>{query='';if(a.hash===location.hash)renderRoute();}));
     return;
   }
-  if(!id)return viewApiPath();
+  if(!id)return masteryRoadmap();
   const progress=jrProgress(unit);
   const plan=jrLearningPlan(unit),next=plan.find(item=>!item.done)||plan[0];
   const start=next?'<p class="jr-start-here"><a class="btn" href="'+esc(next.intro)+'">Continuar · '+esc(next.title)+'</a></p>':'';
@@ -2174,7 +2175,7 @@ function bindProductTutor(context){
   };
 }
 
-const deskPhotos={"stock": "assets/media/b00a077a2726af9be0bb.webp", "puerto": "assets/media/af960d10883ae61cd63b.webp", "pedido": "assets/media/98baccdcae7d1f57f954.webp", "I": "assets/media/904dbfeb516e5d0d4002.webp", "II": "assets/media/9c025f6de43e6e079afa.webp", "III": "assets/media/845154c0b4dcd5ee8aaf.webp", "IV": "assets/media/2fc308ba011d8d760f8d.webp", "pixel_hero": "assets/media/09a010df80a8eee809c2.webp", "pixel_sprite": "assets/media/6c494104593b71a9d04e.webp"};
+const deskPhotos={"stock": "assets/media/b00a077a2726af9be0bb.webp", "puerto": "assets/media/af960d10883ae61cd63b.webp", "pedido": "assets/media/98baccdcae7d1f57f954.webp", "I": "assets/media/904dbfeb516e5d0d4002.webp", "II": "assets/media/9c025f6de43e6e079afa.webp", "III": "assets/media/845154c0b4dcd5ee8aaf.webp", "IV": "assets/media/2fc308ba011d8d760f8d.webp", "pixel_hero": "assets/media/fceb00100a129496a292.webp", "pixel_sprite": "assets/media/6c494104593b71a9d04e.webp", "dojo_kakashi": "assets/media/c44a1ed8704718e112bb.webp", "dojo_sakura": "assets/media/f104c3ead064050c60ed.webp", "dojo_win": "assets/media/276f898f3e5057a5190b.webp"};
 const deskLabs = [
   {id:'stock',stage:1,name:'Stock de una tienda',topic:'Python',desc:'Decide cuándo se puede vender la última unidad.',link:'#/ruta/logica'},
   {id:'puerto',stage:3,name:'Entrega en el puerto',topic:'Redes',desc:'Lleva un mensaje al servicio que lo espera.',link:'#/taller/direccion'},
@@ -2189,6 +2190,7 @@ const deskBadges=[
 function deskScore(){
   const a=state.academy,j=a.junior;
   const counts=[
+    ['Misión de infraestructura',completedCloudMissions(),5],
     ['Lección guiada',Object.values(j.campus.courses).reduce((sum,course)=>sum+Object.values(course.solved).filter(n=>n===3).length,0),5],
     ['Consulta a API real',j.campus.httpDone?1:0,10],
     ['Etapa superada',masteryLessons.filter((_,i)=>masteryUnlocked(i+1)&&j.campus.mastery[i+1]).length,30],
@@ -2580,7 +2582,7 @@ function masteryStageForRoute(route){
   if(page==='caso'||page==='repaso')return campusCases[id]?.stage||1;
   if(page==='video')return campusExternal[id]?.stage||1;
   if(page==='extra'&&id==='ventana')return 3;
-  if(page==='banco')return 3;
+  if(page==='banco'||page==='laboratorio')return 3;
   if(page==='mision'||page==='apis'||page==='guia-api'||page==='http-real')return 4;
   if(['mi-api','proyectos','experimentos','practica','tarjetas'].includes(page))return 5;
   if(page==='simular')return masterySimStage[id]||1;
@@ -2610,16 +2612,9 @@ function masteryStatus(stage){
   return campusState().mastery[stage]?'Completada':'Disponible';
 }
 function masteryPreview(stage){
-  const lesson=masteryLessons[stage-1];
-  if(!lesson)return navigate('#/ruta');
-  const current=masteryCurrent();
-  shellView('<article class="camp-page camp-reading mastery-preview"><a class="camp-back" href="#/ruta">← Plan de estudios</a>'+
-    campusHeader('Vista previa · etapa '+stage,lesson.name,lesson.outcome)+
-    (stage===3?'<section class="camp-paper"><h2>Lo que estudiarás en redes</h2><p>Aprenderás a distinguir direcciones y puertos, para qué sirve un socket y cuándo usar un cliente o servidor TCP. También compararás esos intercambios con el envío de datos por UDP.</p></section>':'')+
-    '<section class="camp-paper"><p class="mastery-lock">Etapa bloqueada</p><h2>Primero completa '+esc(masteryLessons[current-1].name)+'</h2>'+
-    '<p>Cada etapa se abre cuando resuelves su práctica y aciertas las cuatro preguntas de la comprobación de la etapa actual en un mismo intento. Tus avances anteriores siguen guardados.</p>'+
-    '<a class="camp-primary" href="#/etapa/'+current+'">Continuar con '+esc(masteryLessons[current-1].name)+'</a></section></article>');
+  return roadmapStages[stage-1]?previewStage(stage):navigate('#/ruta');
 }
+
 function masteryExam(stage){
   const lesson=masteryLessons[stage-1];
   if(!lesson)return navigate('#/ruta');
@@ -2814,6 +2809,79 @@ const cloudLessons = [
   }
 ];
 
+const cloudChapters = [
+  {name:'Docker y entrega continua', outcome:'Arranca el catálogo en un contenedor, conecta un puerto y comprueba una entrega.', start:0},
+  {name:'Infraestructura en AWS', outcome:'Elige cómo ejecutar, conectar y proteger el catálogo en la nube.', start:3},
+  {name:'Operar en producción', outcome:'Investiga un fallo, recupera el servicio y contrasta el coste de dos decisiones.', start:8}
+];
+const roadmapStages=[...masteryLessons,...cloudChapters];
+function chapterMissions(stage){
+  const i=stage-masteryLessons.length-1;
+  return cloudLessons.slice(cloudChapters[i].start,cloudChapters[i+1]?.start);
+}
+function cloudStage(index){
+  return masteryLessons.length+cloudChapters.filter(ch=>ch.start<=index).length;
+}
+function completedCloudMissions(){
+  if(!masteryUnlocked(masteryLessons.length+1))return 0;
+  const first=cloudLessons.findIndex(l=>!campusState().cloud?.[l.id]);
+  return first<0?cloudLessons.length:first;
+}
+function stagePassed(stage){
+  if(stage<=masteryLessons.length)return !!campusState().mastery[stage];
+  return chapterMissions(stage).every(l=>campusState().cloud?.[l.id]);
+}
+function roadmapCurrent(){
+  const index=roadmapStages.findIndex((_,i)=>!stagePassed(i+1));
+  return index<0?roadmapStages.length:index+1;
+}
+function stageStatus(stage){
+  if(stage>roadmapCurrent())return 'Bloqueada';
+  return stagePassed(stage)?'Completada':'Disponible';
+}
+function stageMissionsUrl(stage){
+  if(stage<=masteryLessons.length)return '#/etapa/'+stage;
+  const missions=chapterMissions(stage);
+  return '#/nube/'+(missions.find(l=>!campusState().cloud?.[l.id])||missions[0]).id;
+}
+function mentorPanel(image,title,detail){
+  return '<aside class="dojo-mentor"><img alt="" src="'+deskPhotos[image]+'"><div><strong>'+esc(title)+'</strong><p>'+esc(detail)+'</p></div></aside>';
+}
+function lockedContent(title,preview,why,href,label){
+  shellView('<article class="camp-page camp-reading"><a class="course-exit" href="#/ruta">Volver al mapa</a>'+
+    campusHeader('Vista previa · Bloqueada',title,preview)+
+    mentorPanel('dojo_kakashi','Antes de entrar',why)+'<a class="camp-primary" href="'+esc(href)+'">'+esc(label)+'</a></article>');
+}
+function searchRoadmap(term){
+  const match=value=>value.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+  const needle=match(term.trim());
+  const rows=[];
+  for(const [i,stage] of roadmapStages.entries()){
+    const n=i+1;
+    const main=n<=masteryLessons.length;
+    const groupMatches=match(stage.name).includes(needle);
+    const units=main?courseUnits(n):chapterMissions(n);
+    const record=main?courseRecord(n):null;
+    let open=stageStatus(n)!=='Bloqueada';
+    for(const unit of units){
+      const done=main?(record.solved[unit.id]||0)>=unit.questions.length:!!campusState().cloud?.[unit.id];
+      if(groupMatches||match(unit.title+' '+(unit.tool||'')).includes(needle)){
+        const url=main?'#/apunte/curso-'+n+'-'+unit.id:'#/nube/'+unit.id;
+        rows.push('<li><a href="'+url+'">'+esc(unit.title)+'</a> · Etapa '+n+' · '+(open?(done?'Completada':'Disponible'):'Vista previa')+'</li>');
+      }
+      if(!done&&!stagePassed(n))open=false;
+    }
+  }
+  shellView('<article class="camp-page"><h1>Buscar en el mapa</h1><p>'+rows.length+' coincidencias para «'+esc(term.trim())+'».</p><ul class="dojo-search">'+rows.join('')+'</ul><details class="dojo-search"><summary>Buscar también en los materiales complementarios</summary>'+jrSearchResults(term)+'</details><button id="clear-map-search">Volver al mapa</button></article>');
+  $('#clear-map-search').onclick=()=>{query='';masteryRoadmap();};
+  $$('.dojo-search a').forEach(a=>a.onclick=()=>{query='';});
+}
+function previewStage(stage){
+  const current=roadmapCurrent(),previous=roadmapStages[stage-2];
+  return lockedContent(roadmapStages[stage-1].name,roadmapStages[stage-1].outcome,
+    'Se abre al completar la etapa '+(stage-1)+' · '+previous.name+'. Tu etapa disponible es la '+current+'.',
+    stageMissionsUrl(current),'Continuar mi etapa disponible');
+}
 function lessonNote(key){
   return '<details class="shin-notes"><summary>Mis apuntes de esta clase</summary><label for="shin-note">¿Qué entendiste y qué quieres probar?</label><textarea id="shin-note" rows="3">'+esc(state.notes[key]||'')+'</textarea><small role="status" id="shin-note-status">Se guardan en este navegador.</small> <a href="#/cuaderno">Abrir mi cuaderno</a></details>';
 }
@@ -2849,23 +2917,27 @@ function cloudTrack(id){
   const progress=campusState().cloud||{};
   const first=cloudLessons.findIndex(l=>!progress[l.id]);
   const index=cloudLessons.findIndex(l=>l.id===id);
-  const map='#/nube';
-  const url=i=>map+'/'+cloudLessons[i].id;
-  if(index<0){
-    shellView('<article class="camp-page pixel-map"><header class="pixel-map-header"><p class="pixel-eyebrow">Ruta de infraestructura</p><h1>De Docker a AWS</h1><p>Sigue un catálogo desde tu portátil hasta producción. Las dos primeras misiones incluyen prácticas locales. Después trabajarás con casos simulados sin abrir una cuenta de AWS.</p></header><ol class="pixel-map-list">'+cloudLessons.map((l,i)=>'<li><a class="pixel-map-stage" href="'+url(i)+'"><b class="pixel-map-number">'+String(i+1).padStart(2,'0')+'</b><span class="pixel-map-copy"><small>'+esc(l.tool)+'</small><strong>'+esc(l.title)+'</strong></span><span>'+ (progress[l.id]?'Repasar':first===-1||i<=first?'Empezar':'Vista previa')+'</span></a></li>').join('')+'</ol></article>');return;
+  const map='#/ruta';
+  const url=i=>'#/nube/'+cloudLessons[i].id;
+  if(index<0){history.replaceState(null,'',map);return masteryRoadmap();}
+  const l=cloudLessons[index],stage=cloudStage(index);
+  if(stage>roadmapCurrent()){
+    const current=roadmapCurrent();
+    const previous=index?cloudLessons[index-1].title:masteryLessons.at(-1).name;
+    return lockedContent(l.title,l.tool+' · Etapa '+stage,'Primero completa «'+previous+'». Ahora estás en la etapa '+current+' · '+roadmapStages[current-1].name+'.',stageMissionsUrl(current),'Continuar mi etapa disponible');
   }
-  const l=cloudLessons[index];
-  const heading='<a href="'+map+'">Volver a la ruta de infraestructura</a><header class="course-title"><p class="pixel-eyebrow">Misión '+(index+1)+' de '+cloudLessons.length+' · '+esc(l.tool)+'</p><h1>'+esc(l.title)+'</h1><p>'+esc(l.situation)+'</p></header>';
   if(first!==-1&&index>first){
-    shellView('<article class="camp-page course-page">'+heading+'<p>Esta misión se abre al concluir la anterior.</p><a class="camp-primary" href="'+url(first)+'">Continuar mi misión disponible</a></article>');return;
+    return lockedContent(l.title,l.tool,'Primero concluye «'+cloudLessons[index-1].title+'».',url(first),'Continuar mi misión disponible');
   }
+  const missions=chapterMissions(stage),number=missions.findIndex(m=>m.id===id)+1;
+  const heading='<a class="course-exit" href="'+map+'">Volver al mapa</a><header class="course-title"><p class="pixel-eyebrow">Etapa '+stage+' de '+roadmapStages.length+' · Misión '+number+' de '+missions.length+'</p><h1>'+esc(l.title)+'</h1><p>'+esc(l.situation)+'</p></header>';
   const key='nube-'+id;
   let step=0,passed=!!progress[id];
   function draw(moveFocus=false){
     const frame=l.steps[step];
     const dockerLab=id==='puerto'&&step===2?'<section class="shin-lab"><h2>Prueba el puerto publicado</h2><p>Nginx espera en el puerto 80. Cambia la entrada de tu portátil y sigue la petición.</p><label>Puerto local <select id="lab-port"><option>8080</option><option>9090</option></select></label><output id="lab-route" aria-live="polite"></output></section>':'';
     const exercise='<section class="camp-paper"><h2>Comprueba tu decisión</h2><p>'+esc(l.question)+'</p><div class="lesson-explore-buttons">'+l.choices.map((c,i)=>'<button type="button" data-cloud-answer="'+i+'">'+esc(c)+'</button>').join('')+'</div><p role="status" id="cloud-feedback">'+(passed?esc(l.why):'')+'</p></section>';
-    shellView('<article class="camp-page course-page">'+heading+lessonNote(key)+
+    shellView('<article class="camp-page course-page">'+heading+mentorPanel(step===2?'dojo_sakura':'dojo_kakashi',step===2?'Mesa de práctica':'Guía de la misión',step===2?'Prueba tu decisión con el caso de esta misión.':l.tool)+lessonNote(key)+
       '<section class="course-block"><h2>Antes de empezar</h2><dl class="course-definitions">'+l.terms.map(([t,d])=>'<dt>'+esc(t)+'</dt><dd>'+esc(d)+'</dd>').join('')+'</dl><p class="new-worked">'+esc(l.analogy)+'</p></section>'+
       '<section class="camp-paper"><h2>Recorre el ejemplo</h2><ol class="shin-flow">'+l.steps.map(([name],i)=>'<li '+(step===i?'aria-current="step"':'')+'>'+esc(name)+'</li>').join('')+'</ol><h3 id="frame-heading" tabindex="-1">'+(step+1)+'. '+esc(frame[0])+'</h3><p>'+esc(frame[1])+'</p><div class="camp-actions"><button id="frame-back" '+(step===0?'disabled':'')+'>Anterior</button>'+(step<2?'<button id="frame-next" class="camp-primary">Siguiente paso</button>':'')+'</div></section>'+
       dockerLab+(step===2?(l.code?'<section class="camp-paper"><h2>Hazlo en tu equipo</h2><p>'+esc(l.local)+'</p><pre><code>'+esc(l.code)+'</code></pre><p>'+esc(l.evidence)+'</p></section>':'')+exercise:'')+
@@ -2891,7 +2963,12 @@ function cloudTrack(id){
       const campus=campusState(),previous=campus.cloud;
       campus.cloud={...previous,[id]:true};
       if(!save()){campus.cloud=previous;return;}
-      navigate(index+1===cloudLessons.length?map:url(index+1));
+      if(number===missions.length){
+        const final=stage===roadmapStages.length;
+        shellView('<article class="camp-page camp-reading">'+campusHeader('Etapa '+stage+' completada',cloudChapters[stage-masteryLessons.length-1].name)+
+          mentorPanel('dojo_win',final?'Recorrido completado':'Nueva etapa desbloqueada',final?'Completaste las ocho etapas del mapa.':roadmapStages[stage].name)+
+          '<a class="camp-primary" href="'+(final?map:url(index+1))+'">'+(final?'Ver mi mapa completado':'Empezar la etapa '+(stage+1))+'</a></article>');
+      }else navigate(url(index+1));
     };
   }
   draw();
@@ -3403,9 +3480,18 @@ function courseBindSectionNavigation(){
   controls.innerHTML='<button type="button">Anterior</button><span aria-live="polite"></span><button type="button" class="camp-primary">Siguiente paso</button>';
   (video||material).after(controls);
   let active=0;
+  const mentor=$('.course-page .dojo-mentor'),portrait=mentor?.querySelector('img');
+  const mentorName=mentor?.querySelector('strong'),brief=mentor?.querySelector('p');
+  const initialBrief=brief?.textContent;
   const [prev,status,next]=controls.children;
   function show(i,focus){
     active=i;
+    if(portrait){
+      const practice=i>=3;
+      portrait.src=practice?deskPhotos.dojo_sakura:deskPhotos.dojo_kakashi;
+      mentorName.textContent=practice?'Entrenamiento con Sakura':'Encargo de Kakashi';
+      brief.textContent=i===3?'Predice lo que ocurrirá. Después cambia un dato y compara el resultado.':i===4?'Resuelve las tres preguntas para abrir la siguiente lección.':initialBrief;
+    }
     material.hidden=i===4;
     pages.forEach((group,n)=>group.forEach(el=>el.hidden=i!==n));
     if(quiz)quiz.hidden=i!==4;
@@ -3799,7 +3885,7 @@ function courseBindTcp(){
 function courseHeader(stage,record,units){
   const completed=courseCompleteCount(stage,record);
   return '<a class="course-exit" href="#/ruta">← Volver al plan de estudios</a>'+
-    '<div class="course-progress"><span>Etapa '+stage+' de 5 · '+esc(masteryLessons[stage-1].name)+'</span><span>'+completed+' de '+units.length+' lecciones</span></div>'+
+    '<div class="course-progress"><span>Etapa '+stage+' de '+roadmapStages.length+' · '+esc(masteryLessons[stage-1].name)+'</span><span>'+completed+' de '+units.length+' lecciones</span></div>'+
     '<progress class="course-progress-bar" max="'+units.length+'" value="'+completed+'" aria-label="Lecciones completadas"></progress>';
 }
 function courseIndex(stage,record,units){
@@ -3888,9 +3974,9 @@ function courseLearn(stage,record,units){
   const key=FOCUS[unit.id]?unit.id:'curso-'+stage+'-'+unit.id;
   const main=courseMaterialMarkup(stage,unit);
   shellView('<article class="camp-page camp-reading course-page">'+courseHeader(stage,record,units)+courseIndex(stage,record,units)+
-    '<header class="course-title"><p class="new-kicker">Lección '+(index+1)+' de '+units.length+'</p><h1 id="course-heading" tabindex="-1">'+esc(unit.title)+'</h1><p>'+esc(unit.goal)+'</p>'+
+    '<header class="course-title"><p class="new-kicker">Lección '+(index+1)+' de '+units.length+'</p><h1 id="course-heading" tabindex="-1">'+esc(unit.title)+'</h1>'+
     '<button type="button" class="course-skip" id="course-skip">Ya lo conozco · Ir a las preguntas</button></header>'+
-    lessonNote(key)+courseSectionNavigation('course-questions')+
+    mentorPanel('dojo_kakashi','Encargo de Kakashi',unit.goal)+lessonNote(key)+courseSectionNavigation('course-questions')+
     main+courseVideoMarkup(unit.video)+
     '<section class="course-block" id="course-questions"><h2>6. Comprueba si lo entendiste</h2>'+
     '<p>Resuelve las tres preguntas. Si una respuesta no encaja, verás otra explicación antes de intentarlo de nuevo.</p><div id="course-question"></div></section>'+
@@ -3910,7 +3996,7 @@ function coursePractice(stage,record,units){
   const complete=!!state.academy.junior.simulations[id];
   shellView('<article class="camp-page camp-reading course-page">'+courseHeader(stage,record,units)+
     '<header class="course-title"><p class="new-kicker">Después de las lecciones · Reto práctico</p><h1 id="course-heading" tabindex="-1">'+esc(sim.title)+'</h1><p>'+esc(sim.idea)+'</p></header>'+
-    '<section class="course-block"><div class="new-worked"><strong>Tu encargo</strong><p>'+esc(sim.mission)+'</p></div>'+
+    mentorPanel('dojo_sakura','Entrenamiento con Sakura',sim.mission)+'<section class="course-block">'+
     '<div class="ls-workbench course-workbench"><section class="ls-controls"><h2>Prueba tus datos</h2><div id="ls-controls"></div></section>'+
     '<section class="ls-output"><h2>Resultado</h2><pre id="ls-result" aria-live="polite">Aquí verás el resultado al enviar tu intento.</pre></section></div>'+
     '<p id="course-practice-status" role="status">'+(complete?'✓ Reto resuelto. Puedes repetirlo.':'Resuelve el encargo para continuar.')+'</p><div id="ls-extra"></div></section>'+
@@ -3989,13 +4075,13 @@ function courseFinish(stage,record,units){
     ?'<details class="course-detail"><summary>Más prácticas de esta etapa</summary><ul>'+courseSupplementRooms[stage].map(id=>'<li><a href="#/sala/'+id+'">'+esc(academyRoomDef(id).title)+'</a></li>').join('')+'</ul></details>':'';
   const next=stage<masteryLessons.length
     ?'<a class="camp-primary" href="#/etapa/'+(stage+1)+'">Ir a la etapa '+(stage+1)+' · '+esc(masteryLessons[stage].name)+'</a>'
-    :'<a class="camp-primary" href="#/mi-api">Construir mi API en Python</a><a href="#/certificado">Ver mi certificado</a>';
+    :'<a class="camp-primary" href="#/etapa/6">Ir a la etapa 6 · Docker y entrega continua</a><a href="#/mi-api">Practicar mi API en Python</a><a href="#/certificado">Certificado del catálogo</a>';
   const notes=units.slice(0,5).map(unit=>'<li>'+esc(unit.rule)+'</li>').join('');
   shellView('<article class="camp-page camp-reading course-page">'+courseHeader(stage,record,units)+
     '<header class="course-title"><p class="new-kicker">Etapa completada</p><h1 id="course-heading" tabindex="-1">Terminaste '+esc(lesson.name)+'</h1>'+
     '<p>Resolviste el reto y acertaste las cuatro preguntas. Tu avance y tus puntos están guardados en este navegador.</p></header>'+
-    '<section class="camp-paper"><h2>Tu siguiente paso</h2>'+
-    (stage<masteryLessons.length?'<p>La siguiente etapa ya está abierta. También puedes repasar esta cuando quieras.</p>':'<p>El siguiente paso es construir el catálogo y ejecutar sus pruebas en tu equipo. Después podrás emitir tu certificado de finalización.</p>')+
+    mentorPanel('dojo_win','Nueva etapa desbloqueada',roadmapStages[stage].name)+'<section class="camp-paper"><h2>Tu siguiente paso</h2>'+
+    (stage<masteryLessons.length?'<p>La siguiente etapa ya está abierta. También puedes repasar esta cuando quieras.</p>':'<p>Ya puedes llevar un servicio a un contenedor. También puedes ejecutar las pruebas de tu catálogo y emitir el certificado de ese proyecto.</p>')+
     '<div class="camp-actions">'+next+'<button id="course-review-all">Repasar esta etapa</button></div></section>'+
     '<details class="course-detail"><summary>Guardar las ideas principales</summary><ol>'+notes+'</ol></details>'+extras+rooms+
     (stage===3?'<details class="course-detail"><summary>Otros temas y prácticas de redes</summary><p>Si quieres profundizar, puedes explorar las ventanas de TCP o ejecutar dos programas en tu equipo.</p><ul><li><a href="#/extra/ventana">Ventanas de TCP · opcional</a></li><li><a href="#/banco/tcp">Práctica TCP y UDP en mi equipo</a></li></ul></details>':'')+
@@ -4040,7 +4126,10 @@ function courseOpenLegacy(route,stage){
   if(index>=0){
     const record=courseRecord(stage);
     const preceding=units.slice(0,index).every(unit=>(record.solved[unit.id]||0)>=unit.questions.length);
-    if(preceding||campusState().mastery[stage])courseSave(stage,{unit:index,phase:'learn'});
+    if(!preceding&&!campusState().mastery[stage]){
+      return lockedContent(units[index].title,units[index].goal,'Primero concluye «'+units[index-1].title+'».','#/etapa/'+stage,'Continuar mi lección disponible');
+    }
+    courseSave(stage,{unit:index,phase:'learn'});
   }
   history.replaceState(null,'','#/etapa/'+stage);
   return courseView(stage);
@@ -4194,15 +4283,17 @@ function campusBookmark(){
 function campusRecommendation(){
   const stage=masteryCurrent(),lesson=masteryLessons[stage-1],record=courseRecord(stage),units=courseUnits(stage);
   if(stage===masteryLessons.length&&campusState().mastery[stage]){
-    return {title:'Has terminado las cinco etapas',detail:'Continúa con el proyecto real de tu catálogo.',href:'#/mi-api',tag:'Recorrido completado',label:'Abrir el proyecto'};
+    const n=roadmapCurrent(),mission=chapterMissions(n).find(l=>!campusState().cloud?.[l.id]);
+    return mission?{title:mission.title,detail:mission.situation,href:'#/nube/'+mission.id,tag:'Etapa '+n+' de '+roadmapStages.length+' · '+roadmapStages[n-1].name,label:'Continuar mi misión'}:
+      {title:'Recorrido completado',detail:'Tus ocho etapas están disponibles para repasar.',href:'#/ruta',tag:'Mapa completado',label:'Ver mi mapa'};
   }
   const title=record.phase==='practice'?'Tu reto práctico':record.phase==='exam'?'Comprobación final':units[record.unit].title;
   const detail=record.phase==='practice'?'Pon a prueba lo aprendido en esta etapa.':record.phase==='exam'?'Continúa las preguntas finales de la etapa.':units[record.unit].goal;
-  return {title,detail,href:'#/etapa/'+stage,tag:'Etapa '+stage+' de 5 · '+lesson.name,label:record.at?'Continuar mi lección':'Empezar la primera lección'};
+  return {title,detail,href:'#/etapa/'+stage,tag:'Etapa '+stage+' de '+roadmapStages.length+' · '+lesson.name,label:record.at?'Continuar mi lección':'Empezar la primera lección'};
 }
 function campusHome(props){
-  const rec=campusRecommendation(),current=masteryCurrent(),score=deskScore();
-  const done=masteryLessons.filter((_,i)=>masteryUnlocked(i+1)&&campusState().mastery[i+1]).length;
+  const rec=campusRecommendation(),current=roadmapCurrent(),score=deskScore();
+  const done=roadmapStages.filter((_,i)=>stageStatus(i+1)==='Completada').length;
   const badges=deskBadges.filter(b=>score.total>=b.at),nextBadge=deskBadges[badges.length];
   const dueCase=campusDue().find(id=>masteryUnlocked(campusCases[id].stage));
   const dueFocus=focusDue().find(id=>masteryUnlocked(masteryStageForRoute({page:'enfoque',id})));
@@ -4214,8 +4305,8 @@ function campusHome(props){
           h('h1',{id:'pixel-home-title'},'Tu dojo de sistemas'),
           h('p',{className:'pixel-hero-description'},'Aprende programación, redes y APIs paso a paso. Cada clase te acerca a construir tu propio proyecto.'),
           h('div',{className:'pixel-actions'},h('a',{className:'camp-primary pixel-main-action',href:rec.href},rec.label),h('a',{className:'pixel-secondary',href:'#/ruta'},'Explorar la ruta'))),
-        h('div',{className:'pixel-hero-art'},h('img',{src:deskPhotos.pixel_hero||JR.lince,alt:''}),h('span',{'aria-hidden':true,className:'pixel-art-label'},'Aldea Shinobi')))),
-    h('div',{className:'pixel-statusline'},h('span',null,'TU PARTIDA'),h('span',null,done+' / 5 ETAPAS COMPLETADAS'),h('a',{href:'#/logros'},score.total+' PUNTOS')),
+        h('div',{className:'pixel-hero-art'},h('img',{src:deskPhotos.pixel_hero||JR.lince,alt:''}),h('span',{'aria-hidden':true,className:'pixel-art-label'},'Konohagakure')))),
+    h('div',{className:'pixel-statusline'},h('span',null,'TU PARTIDA'),h('span',null,done+' / '+roadmapStages.length+' ETAPAS COMPLETADAS'),h('a',{href:'#/logros'},score.total+' PUNTOS')),
     (dueCase?h('a',{className:'new-review',href:'#/repaso/'+dueCase},'Repaso pendiente · '+campusCases[dueCase].title):
       dueFocus?h('button',{className:'new-review',onClick:()=>startFocusReview(dueFocus)},'Repaso pendiente · '+FOCUS[dueFocus].title):null),
     h('div',{className:'pixel-dashboard'},
@@ -4225,18 +4316,18 @@ function campusHome(props){
         h('div',{className:'pixel-panel-body'},h('div',{className:'pixel-profile'},
           h('div',null,h('p',{className:'pixel-points'},score.total,h('span',null,' PUNTOS')),
             h('p',null,nextBadge?'Tu próxima insignia: '+nextBadge.name+' · '+nextBadge.at+' puntos.':'Has desbloqueado todas las insignias.')),
-          h('img',{src:deskPhotos.pixel_sprite,alt:'',className:'pixel-avatar'})),
+          h('img',{src:deskPhotos.dojo_win,alt:'',className:'pixel-avatar'})),
           h('progress',{max:nextBadge?.at||250,value:Math.min(score.total,nextBadge?.at||250),'aria-label':'Progreso hacia la próxima insignia'}),
           h('a',{className:'pixel-text-link',href:'#/logros'},'Ver mis logros')))),
     h('section',{className:'pixel-route-preview'},
       h('div',{className:'pixel-section-heading'},h('div',null,h('p',{className:'pixel-eyebrow'},'TU MAPA DE APRENDIZAJE'),h('h2',null,'Un paso a la vez.')),h('a',{href:'#/ruta'},'Ver ruta completa')),
-      h('ol',{className:'pixel-stage-grid'},masteryLessons.map((item,i)=>{
-        const n=i+1,status=masteryStatus(n),active=n===current;
+      h('ol',{className:'pixel-stage-grid'},roadmapStages.map((item,i)=>{
+        const n=i+1,status=stageStatus(n),active=n===current;
         return h('li',{key:n},h('a',{href:'#/etapa/'+n,className:'pixel-stage '+(active?'is-current ':'')+(status==='Bloqueada'?'is-locked':'')},
           h('span',{className:'pixel-stage-top'},h('strong',null,'0'+n),h('span',null,status==='Bloqueada'?'VISTA PREVIA':status==='Completada'?'COMPLETADA':'DISPONIBLE')),
           h('h3',null,item.name),h('p',null,item.outcome),h('span',{className:'pixel-stage-bottom'},status==='Bloqueada'?'Ver lo que aprenderás':status==='Completada'?'Volver a estudiar':'Continuar etapa')));
       }))),
-    h('div',{className:'pixel-bottom-links'},h('a',{href:'#/nube'},'Ruta de Docker y AWS'),h('a',{href:'#/diccionario'},'Diccionario'),h('a',{href:'#/biblioteca'},'Biblioteca'),h('a',{href:'#/certificado'},'Certificado')),
+    h('div',{className:'pixel-bottom-links'},h('a',{href:'#/diccionario'},'Diccionario'),h('a',{href:'#/biblioteca'},'Biblioteca'),h('a',{href:'#/certificado'},'Certificado')),
     props.children);
 }
 
@@ -4267,14 +4358,16 @@ function campusStage(id){
     '<details><summary>Practicar también en mi equipo</summary><p>Descarga un archivo de Python y compara el resultado de tu código con las pruebas.</p><a href="#/prueba/'+stage+'">Abrir las instrucciones</a></details></section></article>');
 }
 function masteryRoadmap(){
-  const current=masteryCurrent();
+  const current=roadmapCurrent();
   shellView('<article class="camp-page pixel-map">'+
-    '<header class="pixel-map-header"><p class="pixel-eyebrow">EL CAMINO / DESARROLLO DE SISTEMAS</p><h1>Tu mapa de aprendizaje.</h1><p>Cada etapa prepara la siguiente. Empieza por la disponible y consulta las demás cuando quieras.</p></header>'+
-    '<ol class="pixel-map-list">'+masteryLessons.map((lesson,i)=>{
-      const n=i+1,status=masteryStatus(n),active=n===current;
-      return '<li><a href="#/etapa/'+n+'" class="pixel-map-stage '+(active?'is-current ':'')+(status==='Bloqueada'?'is-locked':'')+'">'+
-        '<span class="pixel-map-number">0'+n+'</span><span class="pixel-map-copy"><span class="pixel-eyebrow">'+esc(status)+'</span><strong>'+esc(lesson.name)+'</strong><span>'+esc(lesson.outcome)+'</span></span><span class="pixel-map-action">'+(status==='Bloqueada'?'Ver vista previa':status==='Completada'?'Repasar':'Continuar')+'</span></a></li>';
-    }).join('')+'</ol><a class="camp-primary" href="#/nube">Explorar la ruta de Docker y AWS</a><p class="pixel-map-note">Completa las clases, el reto y la comprobación de cada etapa para abrir la siguiente.</p></article>');
+    '<header class="dojo-map-head"><img src="'+deskPhotos.pixel_hero+'" alt=""><div><p class="pixel-eyebrow">Plan de estudios</p><h1>Mapa de misiones</h1><p>De tu primer programa a operar un servicio en AWS. Cada etapa se abre cuando completas la anterior.</p></div></header>'+
+    '<ol class="pixel-map-list">'+roadmapStages.map((lesson,i)=>{
+      const n=i+1,status=stageStatus(n),active=n===current&&status==='Disponible';
+      const missions=n>masteryLessons.length?chapterMissions(n):[];
+      return '<li><a href="#/etapa/'+n+'" class="pixel-map-stage '+(active?'is-current ':'')+(status==='Bloqueada'?'is-locked':'')+'" '+(active?'aria-current="step"':'')+'>'+
+        '<span class="pixel-map-number">0'+n+'</span><span class="pixel-map-copy"><span class="pixel-eyebrow">'+status+'</span><strong>'+esc(lesson.name)+'</strong><span>'+esc(lesson.outcome)+'</span></span><span class="pixel-map-action">'+(status==='Bloqueada'?'Vista previa':status==='Completada'?'Repasar':'Continuar')+'</span></a>'+
+        (missions.length?'<details class="dojo-syllabus"><summary>'+missions.length+' misiones de esta etapa</summary><ol>'+missions.map(m=>'<li><a href="#/nube/'+m.id+'">'+esc(m.title)+'</a></li>').join('')+'</ol></details>':'')+'</li>';
+    }).join('')+'</ol></article>');
 }
 
 function campusFocusControl(){
@@ -4528,7 +4621,7 @@ const navDescriptions={
 };
 function sideLink(id,label,ico,href,badge=''){
   const part=router().page;
-  const selected=part===id||({etapa:'ruta',caso:'ruta',repaso:'ruta',video:'videoteca',banco:'salas',sala:'salas',experimentos:'salas'}[part]===id);
+  const selected=part===id||({etapa:'ruta',nube:'ruta',apunte:'ruta',caso:'ruta',repaso:'ruta',video:'videoteca',banco:'salas',sala:'salas',experimentos:'salas'}[part]===id);
   return `<a ${selected?'aria-current="page"':''} class="nav-link ${selected?'active':''}" href="${href}"><span class="nav-link-main">${icon(ico)}<span class="nav-link-copy"><span>${label}</span><small>${esc(navDescriptions[id]||'')}</small></span></span>${badge?`<span class="nav-badge">${badge}</span>`:''}</a>`;
 }
 
@@ -4551,7 +4644,6 @@ function shellView(body,opts={}){
         <nav class="nav" aria-label="Herramientas principales">
           ${sideLink('estudio','Mi campus','home','#/estudio')}
           ${sideLink('ruta','Plan de estudios','route','#/ruta')}
-          ${sideLink('nube','Docker y AWS','terminal','#/nube')}
           ${sideLink('diccionario','Diccionario','book','#/diccionario')}
           ${sideLink('logros','Mis logros','check','#/logros')}
         </nav>
@@ -6368,11 +6460,30 @@ function render(){
   const r=router();
   if(r.page==='nube')return cloudTrack(r.id);
   if(r.page==='apunte')return openNotedCourse(r.id);
+  if(r.page==='etapa'&&/^([6-8])$/.test(r.id)){
+    const stage=Number(r.id);
+    if(stage>roadmapCurrent())return previewStage(stage);
+    history.replaceState(null,'',stageMissionsUrl(stage));
+    return cloudTrack(router().id);
+  }
+  if(['etapa','dominio','prueba'].includes(r.page)&&!(/^[1-5]$/.test(r.id)))return navigate('#/ruta');
   const required=masteryStageForRoute(r);
-  if(r.page!=='etapa'&&required>1&&!masteryUnlocked(required))return masteryPreview(required);
+  if(r.page!=='etapa'&&required>1&&!masteryUnlocked(required))return previewStage(required);
   const legacyPages=['leccion','enfoque','taller','caso','repaso','apis','video','videoteca','salas','simular','dominio','guia-api','experimentos'];
+  const supplement=courseSupplement[required]||[];
+  const optionalLesson=['leccion','enfoque'].includes(r.page)&&supplement.includes(r.id);
+  const extraPages=['sala','atlas','laboratorio','prueba','desafio','extra','http-real','banco','mision','mi-api','practica','proyectos','tarjetas'];
+  if((optionalLesson||r.page==='repaso'||extraPages.includes(r.page))&&!stagePassed(required)){
+    const topic=optionalLesson?byId[r.id].title:'Práctica complementaria';
+    return lockedContent(topic,masteryLessons[required-1].outcome,'Este material de ampliación se abre al superar la comprobación de la etapa '+required+'.','#/etapa/'+required,'Continuar mi etapa');
+  }
+  if(optionalLesson){
+    const earlier=supplement.slice(0,supplement.indexOf(r.id));
+    const pending=earlier.find(id=>!state.focus.completed[id]&&!state.complete[id]);
+    if(pending)return lockedContent(byId[r.id].title,'Lectura complementaria','Primero completa «'+byId[pending].title+'».','#/enfoque/'+pending,'Abrir la lectura anterior');
+  }
   if(r.page==='repaso'&&campusCases[r.id])return campusCaseView(r.id,{review:true});
-  if(r.page==='enfoque'&&state.focus.sessions[r.id]?.review)return renderFocus(r.id);
+  if(r.page==='enfoque'&&state.focus.completed[r.id]&&state.focus.sessions[r.id]?.review)return renderFocus(r.id);
   if((r.page==='ruta'&&r.id)||legacyPages.includes(r.page)){
     const stage=['videoteca','salas','experimentos'].includes(r.page)&&!r.id?masteryCurrent():required;
     if(!masteryUnlocked(stage))return masteryPreview(stage);
