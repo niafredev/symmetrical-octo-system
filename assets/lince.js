@@ -2174,7 +2174,7 @@ function bindProductTutor(context){
   };
 }
 
-const deskPhotos={"stock": "assets/media/b00a077a2726af9be0bb.webp", "puerto": "assets/media/af960d10883ae61cd63b.webp", "pedido": "assets/media/98baccdcae7d1f57f954.webp", "I": "assets/media/904dbfeb516e5d0d4002.webp", "II": "assets/media/9c025f6de43e6e079afa.webp", "III": "assets/media/845154c0b4dcd5ee8aaf.webp", "IV": "assets/media/2fc308ba011d8d760f8d.webp"};
+const deskPhotos={"stock": "assets/media/b00a077a2726af9be0bb.webp", "puerto": "assets/media/af960d10883ae61cd63b.webp", "pedido": "assets/media/98baccdcae7d1f57f954.webp", "I": "assets/media/904dbfeb516e5d0d4002.webp", "II": "assets/media/9c025f6de43e6e079afa.webp", "III": "assets/media/845154c0b4dcd5ee8aaf.webp", "IV": "assets/media/2fc308ba011d8d760f8d.webp", "pixel_hero": "assets/media/01593a466f94b00c0e67.webp", "pixel_sprite": "assets/media/6c494104593b71a9d04e.webp"};
 const deskLabs = [
   {id:'stock',stage:1,name:'Stock de una tienda',topic:'Python',desc:'Decide cuándo se puede vender la última unidad.',link:'#/ruta/logica'},
   {id:'puerto',stage:3,name:'Entrega en el puerto',topic:'Redes',desc:'Lleva un mensaje al servicio que lo espera.',link:'#/taller/direccion'},
@@ -3198,6 +3198,22 @@ function courseMaterialFromFocus(id){
     walkthrough:true
   };
 }
+function courseSectionNavigation(questionTarget){
+  return '<nav class="pixel-lesson-nav" aria-label="Secciones de la clase"><span>EN ESTA CLASE</span>'+
+    '<button type="button" data-lesson-jump="lesson-concepts">Conceptos</button>'+
+    '<button type="button" data-lesson-jump="lesson-example">Ejemplo</button>'+
+    '<button type="button" data-lesson-jump="lesson-practice">Práctica</button>'+
+    '<button type="button" data-lesson-jump="'+questionTarget+'">Preguntas</button></nav>';
+}
+function courseBindSectionNavigation(){
+  $$('[data-lesson-jump]').forEach(button=>button.onclick=()=>{
+    const target=document.getElementById(button.dataset.lessonJump);
+    if(!target)return;
+    target.scrollIntoView({block:'start',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});
+    if(target.tagName!=='BUTTON')target.tabIndex=-1;
+    target.focus({preventScroll:true});
+  });
+}
 function courseMaterialMarkup(stage,unit){
   const material=courseMaterials[stage+':'+unit.id]||(FOCUS[unit.id]?courseMaterialFromFocus(unit.id):null);
   if(!material)return '';
@@ -3205,12 +3221,12 @@ function courseMaterialMarkup(stage,unit){
   const visual=material.walkthrough
     ? '<p>Recorre el ejemplo anterior paso a paso. Puedes retroceder para revisar cada decisión.</p><div class="lesson-walkthrough"><p id="lesson-step-output" aria-live="polite"></p><div class="lesson-explore-buttons"><button type="button" id="lesson-step-prev">← Paso anterior</button><button type="button" id="lesson-step-next">Siguiente paso →</button></div></div>'
     : '<p>'+esc(material.prompt)+'</p><div class="lesson-explore-buttons" aria-label="Elige una situación">'+options.map((o,i)=>'<button type="button" data-lesson-option="'+i+'" aria-pressed="'+(i===0)+'">'+esc(o[0])+'</button>').join('')+'</div><div class="lesson-flow" aria-live="polite"><div><span>1 · Datos</span><strong id="lesson-input">'+esc(options[0][1])+'</strong></div><div><span>2 · Qué hacemos</span><strong id="lesson-action">'+esc(options[0][2])+'</strong></div><div><span>3 · Resultado</span><strong id="lesson-output">'+esc(options[0][3])+'</strong></div></div><p id="lesson-explanation" class="lesson-explanation">'+esc(options[0][4])+'</p>';
-  return '<section class="course-block lesson-material"><h2>1. ¿Qué está pasando?</h2><p>'+esc(material.situation)+'</p>'+
-    '<h2>2. Conceptos que necesitas</h2><dl class="course-definitions">'+material.terms.map(([term,description])=>'<dt>'+esc(term)+'</dt><dd>'+esc(description)+'</dd>').join('')+'</dl>'+
+  return '<section class="course-block lesson-material"><h2 id="lesson-situation" tabindex="-1">1. ¿Qué está pasando?</h2><p>'+esc(material.situation)+'</p>'+ 
+    '<h2 id="lesson-concepts" tabindex="-1">2. Conceptos que necesitas</h2><dl class="course-definitions">'+material.terms.map(([term,description])=>'<dt>'+esc(term)+'</dt><dd>'+esc(description)+'</dd>').join('')+'</dl>'+ 
     '<div class="new-worked"><strong>Una forma de imaginarlo</strong><p>'+esc(unit.analogy)+'</p></div>'+
-    '<h2>3. Ejemplo resuelto, paso a paso</h2><p>'+esc(material.problem)+'</p><ol class="course-steps">'+material.steps.map(step=>'<li>'+esc(step)+'</li>').join('')+'</ol><p class="lesson-result"><strong>Resultado:</strong> '+esc(material.result||'Sigue las decisiones anteriores para llegar al resultado.')+'</p>'+
+    '<h2 id="lesson-example" tabindex="-1">3. Ejemplo resuelto, paso a paso</h2><p>'+esc(material.problem)+'</p><ol class="course-steps">'+material.steps.map(step=>'<li>'+esc(step)+'</li>').join('')+'</ol><p class="lesson-result"><strong>Resultado:</strong> '+esc(material.result||'Sigue las decisiones anteriores para llegar al resultado.')+'</p>'+ 
     '<h2>4. ¿Para qué lo usarás?</h2><p>'+esc(material.use)+'</p>'+
-    '<h2>5. Prueba tú</h2>'+visual+
+    '<h2 id="lesson-practice" tabindex="-1">5. Prueba tú</h2>'+visual+
     (FOCUS[unit.id]?focusExtraLab(unit.id)+focusMiniLab(unit.id):'')+
     (unit.source?'<p class="course-note"><a href="'+esc(unit.source.url)+'" target="_blank" rel="noopener noreferrer">'+esc(unit.source.label)+'</a></p>':'')+'</section>';
 }
@@ -3661,12 +3677,14 @@ function courseLearn(stage,record,units){
   shellView('<article class="camp-page camp-reading course-page">'+courseHeader(stage,record,units)+courseIndex(stage,record,units)+
     '<header class="course-title"><p class="new-kicker">Lección '+(index+1)+' de '+units.length+'</p><h1 id="course-heading" tabindex="-1">'+esc(unit.title)+'</h1><p>'+esc(unit.goal)+'</p>'+
     '<button type="button" class="course-skip" id="course-skip">Ya lo conozco · Ir a las preguntas</button></header>'+
+    courseSectionNavigation('course-questions')+
     main+courseVideoMarkup(unit.video)+
     '<section class="course-block" id="course-questions"><h2>6. Comprueba si lo entendiste</h2>'+
     '<p>Resuelve las tres preguntas. Si una respuesta no encaja, verás otra explicación antes de intentarlo de nuevo.</p><div id="course-question"></div></section>'+
     '<nav class="course-bottom" aria-label="Navegación de la lección">'+(index>0?'<button type="button" id="course-prev">← Lección anterior</button>':'<a href="#/ruta">Salir y guardar</a>')+
     '<button type="button" class="camp-primary" id="course-next" '+(done?'':'hidden')+'>'+(index+1===units.length?'Ir al reto práctico':'Siguiente lección')+'</button></nav></article>');
   courseBindIndex(stage);courseBindVideo(unit.video);courseBindMaterial(stage,unit);
+  courseBindSectionNavigation();
   if(FOCUS[unit.id])bindFocus(unit.id);
   $('#course-skip').onclick=()=>$('#course-questions').scrollIntoView({block:'start',behavior:'smooth'});
   courseQuestion(stage,record,unit);
@@ -3967,31 +3985,45 @@ function campusRecommendation(){
   return {title,detail,href:'#/etapa/'+stage,tag:'Etapa '+stage+' de 5 · '+lesson.name,label:record.at?'Continuar mi lección':'Empezar la primera lección'};
 }
 function campusHome(props){
-  const rec=campusRecommendation(),current=masteryCurrent(),done=masteryLessons.filter((_,i)=>masteryUnlocked(i+1)&&campusState().mastery[i+1]).length;
+  const rec=campusRecommendation(),current=masteryCurrent(),score=deskScore();
+  const done=masteryLessons.filter((_,i)=>masteryUnlocked(i+1)&&campusState().mastery[i+1]).length;
+  const badges=deskBadges.filter(b=>score.total>=b.at),nextBadge=deskBadges[badges.length];
   const dueCase=campusDue().find(id=>masteryUnlocked(campusCases[id].stage));
   const dueFocus=focusDue().find(id=>masteryUnlocked(masteryStageForRoute({page:'enfoque',id})));
-  return h('article',{className:'camp-page campus-new-home'},
-    h('header',{className:'new-heading'},h('div',null,h('p',{className:'camp-over'},'Tu espacio de estudio'),h('h1',null,'Aprende a construir sistemas.'),h('p',null,'Un recorrido claro, desde tu primera instrucción hasta una API que funciona.'))),
-    h('div',{className:'new-layout'},h('div',{className:'new-main'},
-      dueCase?h('a',{className:'new-review',href:'#/repaso/'+dueCase},'Repaso pendiente · '+campusCases[dueCase].title):
-        dueFocus?h('button',{className:'new-review',onClick:()=>startFocusReview(dueFocus)},'Repaso pendiente · '+FOCUS[dueFocus].title):null,
-      h('section',{className:'new-feature'},h('div',{className:'new-feature-copy'},h('p',{className:'new-kicker'},rec.tag),h('h2',null,rec.title),h('p',null,rec.detail),
-        h('a',{className:'camp-primary',href:rec.href},rec.label)),
-        h('div',{className:'new-feature-image'},h('img',{src:JR.photo,alt:'Un escritorio con un ordenador y cuadernos'}))),
-      h('div',{className:'new-section-head'},h('div',null,h('p',{className:'new-kicker'},'Tu camino'),h('h2',null,'Plan de estudios')),h('a',{href:'#/ruta'},'Ver plan completo')),
-      h('ol',{className:'new-stages'},masteryLessons.map((item,i)=>{
-        const num=i+1,status=masteryStatus(num);
-        return h('li',{key:num},h('a',{href:'#/etapa/'+num,className:num===current?'current':''},
-          h('span',{className:'new-stage-number'},String(num).padStart(2,'0')),
-          h('span',{className:'new-stage-copy'},h('strong',null,item.name),h('small',null,item.outcome)),
-          h('span',{className:'new-stage-state'},status==='Bloqueada'?'Bloqueada':status==='Completada'?'Completada':'Empezar')));
+  return h('article',{className:'camp-page campus-new-home pixel-home'},
+    h('section',{className:'pixel-hero','aria-labelledby':'pixel-home-title'},
+      h('div',{className:'pixel-window-bar'},h('span',null,'LINCE / ACADEMIA DE TECNOLOGÍA'),h('span',{'aria-hidden':true},'■  ■  ■')),
+      h('div',{className:'pixel-hero-inner'},
+        h('div',{className:'pixel-hero-copy'},h('p',{className:'pixel-eyebrow'},'APRENDE · PRACTICA · CONSTRUYE'),
+          h('h1',{id:'pixel-home-title'},'TU PRÓXIMA MISIÓN EMPIEZA AQUÍ.'),
+          h('p',{className:'pixel-hero-description'},'Aprende programación, redes y APIs paso a paso. Cada clase te acerca a construir tu propio proyecto.'),
+          h('div',{className:'pixel-actions'},h('a',{className:'camp-primary pixel-main-action',href:rec.href},rec.label),h('a',{className:'pixel-secondary',href:'#/ruta'},'Explorar la ruta'))),
+        h('div',{className:'pixel-hero-art'},h('img',{src:deskPhotos.pixel_hero||JR.lince,alt:''}),h('span',{'aria-hidden':true,className:'pixel-art-label'},'PLAYER 01 / LINCE')))),
+    h('div',{className:'pixel-statusline'},h('span',null,'TU PARTIDA'),h('span',null,done+' / 5 ETAPAS COMPLETADAS'),h('a',{href:'#/logros'},score.total+' PUNTOS')),
+    (dueCase?h('a',{className:'new-review',href:'#/repaso/'+dueCase},'Repaso pendiente · '+campusCases[dueCase].title):
+      dueFocus?h('button',{className:'new-review',onClick:()=>startFocusReview(dueFocus)},'Repaso pendiente · '+FOCUS[dueFocus].title):null),
+    h('div',{className:'pixel-dashboard'},
+      h('section',{className:'pixel-panel pixel-next'},h('div',{className:'pixel-panel-head'},h('span',null,'SIGUIENTE MISIÓN'),h('span',{'aria-hidden':true},'▦')),
+        h('div',{className:'pixel-panel-body'},h('p',{className:'pixel-eyebrow'},rec.tag),h('h2',null,rec.title),h('p',null,rec.detail),h('a',{className:'pixel-text-link',href:rec.href},rec.label))),
+      h('section',{className:'pixel-panel pixel-achievement'},h('div',{className:'pixel-panel-head'},h('span',null,'TU PROGRESO'),h('span',{'aria-hidden':true},'✦')),
+        h('div',{className:'pixel-panel-body'},h('div',{className:'pixel-profile'},
+          h('div',null,h('p',{className:'pixel-points'},score.total,h('span',null,' PUNTOS')),
+            h('p',null,nextBadge?'Tu próxima insignia: '+nextBadge.name+' · '+nextBadge.at+' puntos.':'Has desbloqueado todas las insignias.')),
+          h('img',{src:deskPhotos.pixel_sprite,alt:'',className:'pixel-avatar'})),
+          h('progress',{max:nextBadge?.at||250,value:Math.min(score.total,nextBadge?.at||250),'aria-label':'Progreso hacia la próxima insignia'}),
+          h('a',{className:'pixel-text-link',href:'#/logros'},'Ver mis logros')))),
+    h('section',{className:'pixel-route-preview'},
+      h('div',{className:'pixel-section-heading'},h('div',null,h('p',{className:'pixel-eyebrow'},'TU MAPA DE APRENDIZAJE'),h('h2',null,'Un paso a la vez.')),h('a',{href:'#/ruta'},'Ver ruta completa')),
+      h('ol',{className:'pixel-stage-grid'},masteryLessons.map((item,i)=>{
+        const n=i+1,status=masteryStatus(n),active=n===current;
+        return h('li',{key:n},h('a',{href:'#/etapa/'+n,className:'pixel-stage '+(active?'is-current ':'')+(status==='Bloqueada'?'is-locked':'')},
+          h('span',{className:'pixel-stage-top'},h('strong',null,'0'+n),h('span',null,status==='Bloqueada'?'VISTA PREVIA':status==='Completada'?'COMPLETADA':'DISPONIBLE')),
+          h('h3',null,item.name),h('p',null,item.outcome),h('span',{className:'pixel-stage-bottom'},status==='Bloqueada'?'Ver lo que aprenderás':status==='Completada'?'Volver a estudiar':'Continuar etapa')));
       }))),
-      h('aside',{className:'new-aside'},h('section',{className:'new-aside-block'},h('p',{className:'new-kicker'},'Tu avance'),h('h2',null,done+' de 5 etapas'),
-          h('progress',{max:5,value:done,'aria-label':'Etapas completadas'}),h('p',null,'Cada etapa se abre cuando resuelves la práctica y aciertas las cuatro preguntas de la anterior.')),
-        h('section',{className:'new-aside-block'},h('p',{className:'new-kicker'},'A mano'),h('a',{href:'#/diccionario'},'Diccionario'),h('a',{href:'#/biblioteca'},'Biblioteca'),h('a',{href:'#/logros'},'Mis logros y certificado')),
-        h('section',{className:'new-aside-block new-note'},h('strong',null,'Estudia a tu ritmo'),h('p',null,'Puedes parar cuando quieras. Tu lección y tus respuestas quedan guardadas en este navegador.')))),
+    h('div',{className:'pixel-bottom-links'},h('span',null,'HERRAMIENTAS'),h('a',{href:'#/diccionario'},'Diccionario'),h('a',{href:'#/biblioteca'},'Biblioteca'),h('a',{href:'#/certificado'},'Certificado')),
     props.children);
 }
+
 function campusHeader(label,title,desc=''){
   return '<header class="camp-head"><p class="camp-over">'+esc(label)+'</p><h1>'+esc(title)+'</h1>'+(desc?'<p>'+esc(desc)+'</p>':'')+'</header>';
 }
@@ -4020,12 +4052,15 @@ function campusStage(id){
 }
 function masteryRoadmap(){
   const current=masteryCurrent();
-  shellView('<article class="camp-page new-roadmap">'+campusHeader('Desarrollo de sistemas','Tu plan de estudios','Cada etapa te prepara para la siguiente. Puedes consultar la vista previa de cualquier etapa.')+
-    '<ol class="new-roadmap-list">'+masteryLessons.map((lesson,i)=>{
-      const n=i+1,status=masteryStatus(n);
-      return '<li><a href="#/etapa/'+n+'" class="'+(n===current?'current':'')+'"><span class="new-stage-number">'+String(n).padStart(2,'0')+'</span><div><span class="new-kicker">'+status+'</span><h2>'+esc(lesson.name)+'</h2><p>'+esc(lesson.outcome)+'</p></div><strong>'+(status==='Bloqueada'?'Ver vista previa':status==='Completada'?'Repasar':'Continuar')+'</strong></a></li>';
-    }).join('')+'</ol></article>');
+  shellView('<article class="camp-page pixel-map">'+
+    '<header class="pixel-map-header"><p class="pixel-eyebrow">EL CAMINO / DESARROLLO DE SISTEMAS</p><h1>Tu mapa de aprendizaje.</h1><p>Cada etapa prepara la siguiente. Empieza por la disponible y consulta las demás cuando quieras.</p></header>'+
+    '<ol class="pixel-map-list">'+masteryLessons.map((lesson,i)=>{
+      const n=i+1,status=masteryStatus(n),active=n===current;
+      return '<li><a href="#/etapa/'+n+'" class="pixel-map-stage '+(active?'is-current ':'')+(status==='Bloqueada'?'is-locked':'')+'">'+
+        '<span class="pixel-map-number">0'+n+'</span><span class="pixel-map-copy"><span class="pixel-eyebrow">'+esc(status)+'</span><strong>'+esc(lesson.name)+'</strong><span>'+esc(lesson.outcome)+'</span></span><span class="pixel-map-action">'+(status==='Bloqueada'?'Ver vista previa':status==='Completada'?'Repasar':'Continuar')+'</span></a></li>';
+    }).join('')+'</ol><p class="pixel-map-note">Completa las clases, el reto y la comprobación de cada etapa para abrir la siguiente.</p></article>');
 }
+
 function campusFocusControl(){
   return '<div class="camp-tools"><a href="#/estudio">← Guardar y salir</a><button id="camp-focus" aria-pressed="'+campusState().focus+'">'+(campusState().focus?'Salir de vista de lectura':'Vista de lectura')+'</button></div>';
 }
@@ -4170,7 +4205,7 @@ function migrate(o){
     ...base,
     ...o,
     v:2,
-    theme:(o&&o.theme)?o.theme:'light',
+    theme:(o&&o.theme)?o.theme:'dark',
     complete:{...(o?.complete||{})},
     answers:{...(o?.answers||{})},
     practice:{...(o?.practice||{})},
@@ -5289,6 +5324,7 @@ function focusLearn(id,s,m){
   const unit=courseFocus(id,{h1:'tcp',h2:'muestras'}[id]);
   return `<div class="eyebrow">${s.level===2?'Una comprobación antes de seguir':'Solo esta idea por ahora'}</div><h1 id="focus-heading" tabindex="-1">${esc(m.title)}</h1>
     <p class="lead">Al terminar: ${esc(m.goal)}</p>
+    ${courseSectionNavigation('focus-ready')}
     ${courseMaterialMarkup(stage,unit)}
     ${cafeRelatedPicture(id)}
     ${courseVideoMarkup({h1:'tcp',h2:'muestras'}[id])}
@@ -5422,7 +5458,7 @@ function renderFocus(id,moveFocus=false){
   `,{focus:true});
   bindFocus(id);
   courseBindVideo({h1:'tcp',h2:'muestras'}[id]);
-  if(s.phase==='learn')courseBindMaterial(masteryStageForRoute({page:'enfoque',id}),courseFocus(id));
+  if(s.phase==='learn'){courseBindMaterial(masteryStageForRoute({page:'enfoque',id}),courseFocus(id));courseBindSectionNavigation();}
   if(moveFocus){window.scrollTo(0,0);$('#focus-heading')?.focus({preventScroll:true});}
 }
 function focusRepairNow(id,askedHelp=false){
