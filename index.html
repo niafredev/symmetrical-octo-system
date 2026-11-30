@@ -1,0 +1,10 @@
+<!doctype html>
+<html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Campus Lince</title>
+<script>
+  const campus = new URL('lince.html', location.href);
+  campus.search = location.search;
+  campus.hash = location.hash;
+  location.replace(campus.href);
+</script>
+<p><a href="lince.html">Entrar al Campus Lince</a></p></html>
