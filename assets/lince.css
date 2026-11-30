@@ -893,8 +893,8 @@ html[data-theme=dark] body .new-feature .camp-primary {color:#20271e!important}
 .course-choice:has(input:checked) {background:var(--cp-tint);border-color:var(--cp-mark)}
 .course-choice input {margin-top:6px;accent-color:#b28e51}
 .course-page #course-question input[type=text] {width:min(100%,300px);padding:10px;border:1px solid var(--cp-line);background:var(--cp-page);color:var(--cp-ink)}
-.course-repair,.course-correct,.course-question-done {padding:15px;margin-top:14px;background:var(--cp-tint);border-left:3px solid var(--cp-mark)}
-.course-repair p,.course-correct p,.course-question-done p {font-size:15px;margin:6px 0}
+.course-correct,.course-question-done {padding:15px;margin-top:14px;background:var(--cp-tint);border-left:3px solid var(--cp-mark)}
+.course-correct p,.course-question-done p {font-size:15px;margin:6px 0}
 .course-bottom {display:flex;align-items:center;justify-content:space-between;gap:12px;border-top:1px solid var(--cp-line);padding:20px 0;flex-wrap:wrap}
 .course-bottom button:not(.camp-primary) {background:transparent}
 .course-workbench {margin:20px 0}.course-workbench h2 {font-family:Georgia,serif;font-size:23px}
@@ -938,14 +938,6 @@ html[data-theme=dark] body .course-page .course-note,html[data-theme=dark] body 
 .lesson-explore-buttons button[aria-pressed=true] {background:var(--cp-tint);border-color:var(--cp-mark);box-shadow:inset 0 -2px var(--cp-mark)}
 .lesson-explore-buttons button:focus-visible {outline:3px solid var(--cp-mark);outline-offset:3px}
 .lesson-explore-buttons button:disabled {opacity:.6;cursor:default}
-.lesson-flow {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:2px;margin:14px 0;background:var(--cp-line);border:1px solid var(--cp-line)}
-.lesson-flow>div {min-width:0;padding:16px;background:var(--cp-paper)}
-.lesson-flow span,.lesson-flow strong {display:block;overflow-wrap:anywhere}
-.lesson-flow span {font-size:12px;color:var(--cp-muted);margin-bottom:8px}
-.lesson-flow strong {font-size:15px;line-height:1.5;color:var(--cp-ink)}
-.lesson-walkthrough {padding:16px;background:var(--cp-tint);border-left:3px solid var(--cp-mark)}
-.lesson-walkthrough p {margin:0}
-.lesson-walkthrough .lesson-explore-buttons {margin-bottom:0}
 .focus-card .lesson-material h2 {font-size:25px;margin:26px 0 12px}
 .focus-card .lesson-material h2:first-child {margin-top:0}
-@media(max-width:600px){.lesson-flow{grid-template-columns:1fr}.lesson-flow>div{padding:12px 14px}.lesson-explore-buttons button{flex:1 1 auto}}
+@media(max-width:600px){.lesson-explore-buttons button{flex:1 1 auto}}
