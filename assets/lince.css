@@ -929,3 +929,23 @@ html[data-theme=dark] body .course-page .course-note,html[data-theme=dark] body 
 .course-sequence strong {font-size:14px}.course-sequence span {font-size:13px;margin-top:4px}
 @media(max-width:560px){.course-sequence{grid-template-columns:1fr}.course-tcp-table th,.course-tcp-table td{font-size:13px;padding:9px 7px}}
 .course-page .course-ai {margin-top:12px;font-size:14px}
+
+/* Pizarra de cada clase: datos, operación y resultado siempre visibles. */
+.lesson-material .new-worked {margin:20px 0}
+.lesson-result {padding:14px 17px;border-left:3px solid var(--cp-mark);background:var(--cp-tint)}
+.lesson-explore-buttons {display:flex;flex-wrap:wrap;gap:9px;margin:14px 0}
+.lesson-explore-buttons button {min-height:44px;color:var(--cp-ink);background:var(--cp-paper);border:1px solid var(--cp-line);padding:9px 14px;cursor:pointer;font:inherit}
+.lesson-explore-buttons button[aria-pressed=true] {background:var(--cp-tint);border-color:var(--cp-mark);box-shadow:inset 0 -2px var(--cp-mark)}
+.lesson-explore-buttons button:focus-visible {outline:3px solid var(--cp-mark);outline-offset:3px}
+.lesson-explore-buttons button:disabled {opacity:.6;cursor:default}
+.lesson-flow {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:2px;margin:14px 0;background:var(--cp-line);border:1px solid var(--cp-line)}
+.lesson-flow>div {min-width:0;padding:16px;background:var(--cp-paper)}
+.lesson-flow span,.lesson-flow strong {display:block;overflow-wrap:anywhere}
+.lesson-flow span {font-size:12px;color:var(--cp-muted);margin-bottom:8px}
+.lesson-flow strong {font-size:15px;line-height:1.5;color:var(--cp-ink)}
+.lesson-walkthrough {padding:16px;background:var(--cp-tint);border-left:3px solid var(--cp-mark)}
+.lesson-walkthrough p {margin:0}
+.lesson-walkthrough .lesson-explore-buttons {margin-bottom:0}
+.focus-card .lesson-material h2 {font-size:25px;margin:26px 0 12px}
+.focus-card .lesson-material h2:first-child {margin-top:0}
+@media(max-width:600px){.lesson-flow{grid-template-columns:1fr}.lesson-flow>div{padding:12px 14px}.lesson-explore-buttons button{flex:1 1 auto}}

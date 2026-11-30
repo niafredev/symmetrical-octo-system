@@ -2579,6 +2579,7 @@ function masteryStageForRoute(route){
   if(page==='etapa'||page==='dominio'||page==='prueba')return Number(id)||1;
   if(page==='caso'||page==='repaso')return campusCases[id]?.stage||1;
   if(page==='video')return campusExternal[id]?.stage||1;
+  if(page==='extra'&&id==='ventana')return 3;
   if(page==='banco')return 3;
   if(page==='mision'||page==='apis'||page==='guia-api'||page==='http-real')return 4;
   if(['mi-api','proyectos','experimentos','practica','tarjetas'].includes(page))return 5;
@@ -2614,7 +2615,7 @@ function masteryPreview(stage){
   const current=masteryCurrent();
   shellView('<article class="camp-page camp-reading mastery-preview"><a class="camp-back" href="#/ruta">← Plan de estudios</a>'+
     campusHeader('Vista previa · etapa '+stage,lesson.name,lesson.outcome)+
-    (stage===3?'<section class="camp-paper"><h2>Lo que estudiarás en redes</h2><p>Aprenderás qué hacen el cliente, el servidor y el socket. Después resolverás el ejercicio de TCP con ACK, números de secuencia y ventanas de recepción y congestión.</p><p>En el ejemplo exacto, 15.000 − 14.001 deja 999 bytes pendientes. El simulador estará dentro de esa lección.</p></section>':'')+
+    (stage===3?'<section class="camp-paper"><h2>Lo que estudiarás en redes</h2><p>Aprenderás a distinguir direcciones y puertos, para qué sirve un socket y cuándo usar un cliente o servidor TCP. También compararás esos intercambios con el envío de datos por UDP.</p></section>':'')+
     '<section class="camp-paper"><p class="mastery-lock">Etapa bloqueada</p><h2>Primero completa '+esc(masteryLessons[current-1].name)+'</h2>'+
     '<p>Cada etapa se abre cuando resuelves su práctica y aciertas las cuatro preguntas de la comprobación de la etapa actual en un mismo intento. Tus avances anteriores siguen guardados.</p>'+
     '<a class="camp-primary" href="#/etapa/'+current+'">Continuar con '+esc(masteryLessons[current-1].name)+'</a></section></article>');
@@ -2715,6 +2716,523 @@ function masteryHttpLab(){
       clearTimeout(timer);if(button.isConnected)button.disabled=false;
     }
   };
+}
+
+// Cada ficha tiene una situación, vocabulario, razonamiento y dos pruebas distintas.
+// Las actividades muestran modelos sencillos; no ejecutan código ni hacen llamadas de red.
+const courseMaterials = {
+  '1:c1': {
+    situation:'Una tienda quiere calcular el precio final de una compra aplicando siempre los mismos pasos. Antes de escribir código, necesitas describir el procedimiento sin dejar instrucciones ambiguas.',
+    terms:[['Algoritmo','Una secuencia ordenada y finita de instrucciones para realizar una tarea.'],['Entrada','El dato con el que comienza el procedimiento.'],['Salida','El resultado que obtenemos al terminar.']],
+    problem:'La regla del ejemplo dice: toma una cantidad, duplícala y suma 1. ¿Qué sale si la entrada es 3?',
+    steps:['Empieza con la entrada: 3.','Duplica la cantidad: 3 × 2 = 6.','Suma 1 al resultado anterior: 6 + 1 = 7.'],
+    result:'La salida es 7. Si cambias el orden de las operaciones, describes otro procedimiento.',
+    use:'Al preparar una compra, un cobro o la validación de un formulario, escribir primero los pasos te ayuda a detectar qué falta antes de programar.',
+    prompt:'Cambia la entrada; los pasos permanecen iguales.',
+    options:[['Entrada 3','3','Duplicar y sumar 1','7','3 × 2 + 1 = 7.'],['Entrada 5','5','Duplicar y sumar 1','11','5 × 2 + 1 = 11.']]
+  },
+  '1:c2': {
+    situation:'Una caja empieza con cierta cantidad de dinero y recibe otro pago. El programa necesita recordar el saldo actualizado para usarlo en la siguiente operación.',
+    terms:[['Variable','Un nombre con el que el programa conserva un valor que puede cambiar.'],['Asignación','La acción de guardar un valor bajo ese nombre; en estos ejemplos se escribe con =.'],['Expresión','Una cuenta o combinación de valores que produce un resultado. Si b = a y a contiene un número, b recibe ese valor; cambiar a después no cambia por eso el número guardado en b.']],
+    problem:'La variable saldo empieza en 10. Se reciben 4 y después se retiran 3. ¿Cuál es el saldo final?',
+    steps:['Guarda saldo = 10.','Calcula el pago: 10 + 4 = 14 y guarda saldo = 14.','Calcula la retirada: 14 − 3 = 11 y guarda saldo = 11.'],
+    result:'El valor actual de saldo es 11. Cada asignación reemplaza el valor anterior para los pasos siguientes.',
+    use:'Usarás variables para seguir el stock, el precio o la respuesta que una persona escribió en un formulario.',
+    prompt:'Observa cómo cambia el saldo cuando cambia el pago.',
+    options:[['Entran 4','Saldo inicial 10','+ 4, después − 3','11','Primero queda 14 y después 11.'],['Entran 8','Saldo inicial 10','+ 8, después − 3','15','Primero queda 18 y después 15.']]
+  },
+  '1:b1': {
+    situation:'Una actividad admite personas de 18 años o más. Una persona de exactamente 18 llega a la entrada y necesitas comprobar la regla sin excluirla por error.',
+    terms:[['Condición','Una afirmación que puede ser verdadera o falsa.'],['Comparación','Una pregunta que compara dos valores, por ejemplo si una edad es mayor que otra.'],['≥','Significa «mayor o igual que»; incluye el valor del límite.']],
+    problem:'La condición es edad ≥ 18. ¿Se cumple para una persona de 18?',
+    steps:['Identifica el límite: 18 años.','Compara: 18 es igual a 18.','Como ≥ incluye la igualdad, la condición es verdadera.'],
+    result:'La persona de 18 cumple la condición. Con > 18, que significa «mayor que 18», no la cumpliría.',
+    use:'Los límites aparecen en edades, horarios y cantidades mínimas. Probar el valor exacto evita errores en las fronteras de una regla.',
+    prompt:'Compara dos edades con la misma regla.',
+    options:[['Edad 18','edad = 18','¿18 ≥ 18?','Verdadero','La igualdad está incluida.'],['Edad 17','edad = 17','¿17 ≥ 18?','Falso','17 está por debajo del límite.']]
+  },
+  '1:b2': {
+    situation:'Una tienda solo vende un artículo si está publicado y tiene unidades disponibles. No basta con cumplir uno de los requisitos.',
+    terms:[['Condición','Una afirmación que puede ser verdadera o falsa.'],['AND','En inglés significa «Y»: exige que se cumplan todas las condiciones unidas.'],['Verdadero y falso','Los dos resultados posibles de cada condición en este ejemplo. En lógica se suelen representar como 1 y 0, respectivamente.']],
+    problem:'El producto está publicado, pero tiene cero unidades. ¿La regla publicado AND con stock permite venderlo?',
+    steps:['Comprueba la primera condición: publicado es verdadero.','Comprueba la segunda: con stock es falso porque hay cero unidades.','AND necesita las dos verdaderas; una de ellas es falsa.'],
+    result:'La venta no se permite. El artículo debe estar publicado y tener al menos una unidad.',
+    use:'Una regla con AND puede proteger una compra, por ejemplo al comprobar a la vez que hay stock y que el pago fue aprobado.',
+    prompt:'Activa mentalmente ambos requisitos y compara los casos.',
+    options:[['Publicado y con stock','Publicado: sí · Stock: sí','Las dos condiciones deben cumplirse','Se permite','AND es verdadero cuando ambas son verdaderas.'],['Publicado sin stock','Publicado: sí · Stock: no','Las dos condiciones deben cumplirse','No se permite','Falta una condición.']]
+  },
+  '1:or': {
+    situation:'Una tienda acepta pagar con tarjeta o con efectivo. Una persona que tiene cualquiera de los dos medios puede pagar.',
+    terms:[['Condición','Una afirmación que puede ser verdadera o falsa.'],['OR','En inglés significa «O»: basta con que al menos una condición sea verdadera.'],['O inclusivo','La versión de «O» que también acepta que las dos condiciones sean verdaderas.']],
+    problem:'Una persona tiene tarjeta y efectivo. ¿La regla tarjeta OR efectivo se cumple?',
+    steps:['Comprueba tarjeta: sí, es verdadero.','Comprueba efectivo: sí, también es verdadero.','OR pide al menos una condición verdadera; aquí hay dos.'],
+    result:'La regla se cumple. Solo sería falsa si no hubiera ninguno de los dos medios.',
+    use:'OR ayuda cuando existen alternativas válidas, como aceptar una identificación con documento o pasaporte.',
+    prompt:'Cambia los medios de pago disponibles.',
+    options:[['Solo efectivo','Tarjeta: no · Efectivo: sí','Basta al menos uno','Se puede pagar','Efectivo satisface la regla.'],['Ninguno','Tarjeta: no · Efectivo: no','Basta al menos uno','No se puede pagar','Ninguna alternativa se cumple.']]
+  },
+  '1:not': {
+    situation:'Un local puede recibir visitas cuando no está cerrado. Necesitas transformar el estado «cerrado» en la condición opuesta.',
+    terms:[['Condición','Una afirmación que puede ser verdadera o falsa.'],['NOT','En inglés significa «NO»: invierte el resultado de la condición que acompaña.'],['Negación','La operación de convertir verdadero en falso o falso en verdadero.']],
+    problem:'El local está cerrado. ¿Es verdadera la condición NOT cerrado?',
+    steps:['Comprueba cerrado: es verdadero.','Aplica NOT para invertir ese resultado.','La condición «no está cerrado» pasa a ser falsa.'],
+    result:'No se cumple la condición para recibir visitas. Si cerrado fuera falso, NOT cerrado sería verdadero.',
+    use:'NOT permite expresar reglas como «el producto no está bloqueado». Conviene leer la condición completa para evitar una negación invertida.',
+    prompt:'Comprueba qué pasa al invertir cada estado.',
+    options:[['Local cerrado','Cerrado: verdadero','Invertir con NOT','Falso','«No está cerrado» es falso.'],['Local abierto','Cerrado: falso','Invertir con NOT','Verdadero','«No está cerrado» es verdadero.']]
+  },
+  '2:e1': {
+    situation:'Una persona escribe su edad en un formulario. Lo recibido como texto se parece a un número, pero no se comporta igual al hacer una cuenta.',
+    terms:[['Python','Un lenguaje con el que escribimos instrucciones para una computadora.'],['Texto','Una secuencia de caracteres; por ejemplo, "20" contiene dos caracteres.'],['Número entero','Un número sin parte decimal, como 20. int() intenta convertir un texto apropiado en un entero.'],['input() y print()','input() recibe inicialmente texto; print() muestra en pantalla el valor que recibe.'],['+ con texto','Entre textos, + une caracteres: "2" + "3" produce "23". Entre números, 2 + 3 produce 5.']],
+    problem:'El formulario entrega el texto "20". Queremos calcular la edad del año siguiente.',
+    steps:['La entrada es "20", todavía representada como texto.','Convierte ese texto a entero: int("20") produce 20.','Ahora suma 1: 20 + 1 = 21.'],
+    result:'El resultado numérico es 21. Una entrada como "hola" no se puede convertir así y debe tratarse como error.',
+    use:'Necesitarás convertir y validar datos al recibir edades, cantidades o precios desde un formulario o archivo.',
+    prompt:'Compara un texto numérico con uno que no lo es.',
+    options:[['Texto "20"','"20"','int("20") y luego + 1','21','La conversión a entero funciona.'],['Texto "hola"','"hola"','Intentar int("hola")','Error de conversión','No representa un número entero; no se debe sumar sin validarlo.']]
+  },
+  '2:c3': {
+    situation:'Una aplicación muestra «Aprobado» si la nota alcanza el mínimo y otro mensaje si no llega. El programa debe seguir solo el camino que corresponde.',
+    terms:[['Condición','Una comparación que puede resultar verdadera o falsa.'],['if','En inglés «si»: ejecuta un bloque de instrucciones cuando la condición se cumple.'],['else','En inglés «si no»: señala el camino alternativo cuando la condición es falsa.']],
+    problem:'La condición es nota ≥ 6. Una persona tiene nota 7. ¿Qué mensaje corresponde?',
+    steps:['Sustituye nota por 7 en la condición.','Comprueba 7 ≥ 6: es verdadero.','Sigue el bloque de if y muestra «Aprobado».'],
+    result:'Se muestra «Aprobado». El bloque alternativo no se ejecuta en este caso.',
+    use:'Un programa usa decisiones así para validar cantidades o mostrar un aviso diferente según la información recibida.',
+    prompt:'Prueba la misma regla con dos notas.',
+    options:[['Nota 7','nota = 7','¿nota ≥ 6?','Aprobado','7 alcanza el mínimo.'],['Nota 5','nota = 5','¿nota ≥ 6?','No aprobado','5 no alcanza el mínimo y sigue el camino alternativo.']]
+  },
+  '2:c4': {
+    situation:'Quieres sumar tres ventas. En vez de escribir una suma distinta para cada una, un programa puede repetir la misma tarea con cada valor.',
+    terms:[['Bucle','Una estructura que repite una tarea según una regla.'],['Iteración','Cada vuelta o repetición del bucle.'],['Acumulador','Una variable que guarda un resultado parcial, como la suma hasta el momento.'],['while','En inglés «mientras»: repite una tarea mientras una condición sea verdadera. La variable del ciclo debe actualizarse para que pueda terminar.']],
+    problem:'Las ventas son 2, 4 y 3. El total empieza en 0. ¿Qué total hay al terminar?',
+    steps:['Primera vuelta: 0 + 2 = 2.','Segunda vuelta: 2 + 4 = 6.','Tercera vuelta: 6 + 3 = 9.'],
+    result:'El acumulador termina en 9. Se ha sumado cada venta una sola vez.',
+    use:'Repetir una operación por cada producto sirve para calcular totales, revisar registros y preparar informes.',
+    prompt:'Sigue cada vuelta con listas distintas.',
+    options:[['Ventas 2, 4, 3','Total inicial: 0','+2, +4, +3','9','Los totales parciales son 2, 6 y 9.'],['Ventas 1, 2, 5','Total inicial: 0','+1, +2, +5','8','Los totales parciales son 1, 3 y 8.']]
+  },
+  '2:e2': {
+    situation:'Un programa de turnos debe imprimir los números del 1 al 3. La herramienta range de Python tiene una regla que conviene leer con cuidado.',
+    terms:[['Bucle for','Una forma de repetir instrucciones para cada valor de una secuencia.'],['range(inicio, fin)','En Python produce enteros desde el inicio hasta antes del fin. Si solo recibe un número, como range(3), empieza en 0 y produce 0, 1 y 2.'],['Iteración','Cada vuelta en la que el bucle toma uno de esos valores.']],
+    problem:'¿Qué números recorre for turno in range(1, 4)?',
+    steps:['El inicio es 1, así que la primera vuelta usa 1.','Continúa con 2 y 3.','Se detiene antes de 4; el 4 no está incluido.'],
+    result:'El bucle recorre 1, 2 y 3. Hay tres vueltas.',
+    use:'Esta regla te ayuda a recorrer posiciones o crear turnos sin sumar una vuelta de más.',
+    prompt:'Cambia el límite final y observa cuándo se detiene.',
+    options:[['range(1, 4)','Inicio 1 · fin 4','Avanzar hasta antes del fin','1, 2, 3','El 4 queda fuera.'],['range(1, 3)','Inicio 1 · fin 3','Avanzar hasta antes del fin','1, 2','El 3 queda fuera.']]
+  },
+  '2:e3': {
+    situation:'Un profesor guarda tres notas para calcular su media. En vez de crear un nombre distinto para cada nota, puede reunirlas en una lista.',
+    terms:[['Lista','Una colección ordenada de valores.'],['Índice','La posición que identifica un elemento; en Python se empieza por 0.'],['Media','La suma de los valores dividida por la cantidad de valores.'],['len() y sum()','En Python, len(lista) cuenta los elementos y sum(lista) suma sus valores numéricos.']],
+    problem:'En notas = [6, 8, 10], calcula la media y localiza la primera nota.',
+    steps:['Suma las notas: 6 + 8 + 10 = 24.','Hay tres notas: 24 ÷ 3 = 8.','La primera nota, 6, está en el índice 0.'],
+    result:'La media es 8 y notas[0] es 6. El índice 1 corresponde a la segunda nota.',
+    use:'Las listas sirven para guardar resultados de pedidos, notas o productos y después recorrerlos o resumirlos.',
+    prompt:'Elige qué posición consultar en la misma lista.',
+    options:[['Índice 0','Lista: [6, 8, 10]','Leer notas[0]','6','En Python la primera posición es 0.'],['Índice 2','Lista: [6, 8, 10]','Leer notas[2]','10','La tercera posición es 2.']]
+  },
+  '2:funciones': {
+    situation:'En varias partes de una tienda necesitas calcular cuánto stock queda después de una venta. Puedes darle un nombre a ese cálculo y reutilizarlo.',
+    terms:[['Función','Un conjunto de instrucciones con nombre que puedes ejecutar cuando lo necesites.'],['Parámetro','Un nombre que recibe un dato al utilizar la función.'],['return','En Python significa «devolver»: entrega un resultado a quien llamó a la función.']],
+    problem:'La función restante(stock, venta) devuelve stock − venta. ¿Qué ocurre al llamarla con 8 y 3?',
+    steps:['La llamada restante(8, 3) entrega 8 como stock y 3 como venta.','La función calcula 8 − 3 = 5.','return devuelve 5 al lugar desde el que se llamó.'],
+    result:'El resultado es 5. La misma función puede recibir otros valores sin volver a escribir la regla.',
+    use:'Las funciones permiten reutilizar una validación o cálculo en varias operaciones de una aplicación.',
+    prompt:'Cambia los datos de entrada y observa el valor devuelto.',
+    options:[['8 unidades, venta de 3','stock 8 · venta 3','restar venta al stock','5','restante(8, 3) devuelve 5.'],['10 unidades, venta de 2','stock 10 · venta 2','restar venta al stock','8','restante(10, 2) devuelve 8.']]
+  },
+  '3:direccion': {
+    situation:'Dos programas quieren hablar: uno de ellos debe encontrar el equipo y el servicio adecuado. La dirección y el puerto cumplen tareas diferentes.',
+    terms:[['Dirección IP','Una etiqueta numérica que permite identificar un destino en una red.'],['Puerto','Un número que identifica un punto de comunicación de un servicio en un equipo.'],['127.0.0.1','Una dirección especial que apunta al propio equipo; sirve para hacer pruebas locales.']],
+    problem:'Un catálogo escucha en 127.0.0.1:8100. ¿A dónde debe conectarse el programa que quiere consultarlo?',
+    steps:['Lee 127.0.0.1: la conexión se queda en el mismo equipo.','Lee 8100: es el puerto en el que espera el catálogo.','El cliente usa ambos datos para intentar llegar a ese servicio.'],
+    result:'Debe conectar con 127.0.0.1 y el puerto 8100. Que el puerto sea correcto no garantiza que el programa esté encendido.',
+    use:'Al probar una API o una aplicación de red en tu computadora, localhost o 127.0.0.1 te permite apuntar a tu propio equipo y el puerto distingue el servicio.',
+    prompt:'Dos servicios del mismo equipo esperan en puertos distintos.',
+    options:[['Catálogo','127.0.0.1 · puerto 8100','Elegir equipo y servicio','Catálogo','El puerto 8100 identifica el destino de este ejemplo.'],['Otro servicio','127.0.0.1 · puerto 9000','Elegir equipo y servicio','Servicio del puerto 9000','La dirección es la misma, pero el puerto cambia el destino.']]
+  },
+  '3:socket': {
+    situation:'Quieres escribir dos programas que se intercambien datos. Cada programa necesita una herramienta que le permita utilizar los mecanismos de comunicación del sistema.',
+    terms:[['Socket','Un extremo de comunicación que un programa utiliza para enviar o recibir datos.'],['Cliente','En este ejemplo, el programa que inicia la comunicación.'],['Servidor','En este ejemplo, el programa que espera para atender conexiones o mensajes.']],
+    problem:'En Python, canal = socket.socket(...) crea un socket y guarda la referencia en canal. ¿Ya se conectó con otro programa?',
+    steps:['Se crea el extremo de comunicación y se guarda con el nombre canal.','Para TCP, un cliente todavía debe llamar a connect con una dirección y un puerto.','Cuando termina, puede llamar a canal.close() para cerrar ese extremo.'],
+    result:'Crear el socket por sí solo no conecta con nadie. La clase y la conexión son pasos distintos.',
+    use:'Usarás sockets directamente para aprender protocolos o integrarte con dispositivos; al consumir una API común, una biblioteca de HTTP normalmente los gestiona por ti.',
+    prompt:'Distingue preparar el canal de conectar.',
+    options:[['Crear socket','canal = socket.socket(...)','Preparar un extremo','Todavía no conectado','Crear la herramienta no inicia una conversación TCP.'],['Solicitar conexión','canal.connect((dirección, puerto))','Intentar contactar un servidor TCP','Conexión solicitada','Puede fallar si no hay nadie escuchando o la red no permite llegar.']]
+  },
+  '3:turnos': {
+    situation:'Una caja envía pedidos a la cocina. La cocina tiene que estar disponible para que una caja pueda encontrarla e iniciar la conversación.',
+    terms:[['TCP','Un protocolo de transporte que ofrece una conexión y un flujo ordenado de bytes entre programas.'],['Cliente','El programa que inicia esta conexión; aquí es la caja.'],['Servidor','El programa que espera y acepta conexiones; aquí es la cocina.']],
+    problem:'La caja quiere enviar PEDIDO 42 a la cocina. ¿Quién espera y quién inicia la conexión?',
+    steps:['La cocina abre el servicio en una dirección y un puerto y queda a la espera.','La caja, como cliente, inicia una conexión con esos datos.','La cocina acepta; la caja envía PEDIDO 42 y la cocina puede responder RECIBIDO 42.'],
+    result:'La cocina sigue siendo servidor aunque responda. Los dos extremos pueden enviar datos después de conectar.',
+    use:'Si una impresora de red ya ofrece un servicio TCP, normalmente programas un cliente que se conecta. Si creas el servicio que atiende a muchas cajas, programas el servidor.',
+    prompt:'En cada caso identifica quién inicia y quién espera.',
+    options:[['Pedir a una impresora','Impresora disponible · aplicación necesita imprimir','La aplicación conecta a la impresora','Aplicación: cliente','La impresora ya ofrece el servicio.'],['Crear el catálogo','Varias pantallas consultarán un catálogo','El catálogo espera las conexiones','Catálogo: servidor','Cada pantalla inicia su propia consulta.']]
+  },
+  '3:flujo': {
+    situation:'Una caja envía PEDIDO 42 a la cocina por TCP, pero la primera lectura solo devuelve PEDI. Necesitas saber si ya llegó el pedido completo.',
+    terms:[['Byte','Una unidad de información formada por ocho bits.'],['Flujo de bytes','Una secuencia ordenada de datos; una lectura puede entregar solo una parte o juntar varios mensajes.'],['Delimitador','Una marca acordada que indica el final de un mensaje; en este ejemplo, un salto de línea.']],
+    problem:'La caja envía PEDIDO 42 seguido de un salto de línea. La cocina lee primero PEDI y luego DO 42 con ese salto.',
+    steps:['Guarda PEDI. Todavía no hay marca de final.','Añade DO 42 y detecta el salto de línea acordado.','Une los fragmentos y procesa el pedido completo: PEDIDO 42.'],
+    result:'Una lectura de TCP no equivale necesariamente a un mensaje. La aplicación usa la marca acordada para separar los pedidos.',
+    use:'Esto importa al hablar directamente con un lector o una impresora mediante TCP. En una API web, la biblioteca HTTP suele encargarse de delimitar los mensajes.',
+    prompt:'Comprueba si ya apareció el final acordado.',
+    options:[['Solo llegó PEDI','Fragmento: PEDI','Buscar el salto de línea','Seguir leyendo','Aún no apareció la marca de final.'],['Llegó el resto','PEDI + DO 42 + salto de línea','Unir hasta la marca','PEDIDO 42 completo','Ahora sí hay un mensaje completo.']]
+  },
+  '3:muestras': {
+    situation:'Un sensor envía temperaturas frecuentes a una pantalla. Algunas lecturas pueden llegar tarde o no llegar; una lectura más nueva puede reemplazar a la anterior.',
+    terms:[['UDP','Un protocolo de transporte que envía mensajes independientes sin establecer primero una conexión como TCP.'],['Datagrama','Cada mensaje independiente enviado mediante UDP.'],['Número de muestra','Un número que la aplicación añade para reconocer el orden en que se tomaron las medidas.']],
+    problem:'El panel muestra la muestra 3, de 21 °C. Después recibe la muestra 2, de 19 °C. ¿Cuál conserva?',
+    steps:['La muestra 3 ya está en pantalla y su número es 3.','La muestra recibida tiene número 2; se tomó antes.','El panel programado para mostrar la más reciente conserva la muestra 3.'],
+    result:'Permanece 21 °C. UDP no garantiza por sí solo que todos los mensajes lleguen ni que lleguen en orden; la aplicación decide cómo manejarlos.',
+    use:'UDP puede servir para medidas frecuentes o comunicación en tiempo real cuando una actualización nueva reemplaza a otra. Para facturación, necesitas mecanismos que eviten perder registros.',
+    prompt:'Decide qué hace el panel con cada lectura recibida.',
+    options:[['Llega una anterior','Ya está la muestra 3 · llega la 2','Comparar los números','Conservar muestra 3','La 2 es más antigua aunque haya llegado después.'],['Llega una nueva','Ya está la muestra 3 · llega la 5','Comparar los números','Mostrar muestra 5','La 5 se tomó después; la 4 podría haberse perdido.']]
+  },
+  '4:contrato': {
+    situation:'Una pantalla necesita mostrar el stock de un producto, pero el dato vive en otro programa: el catálogo de la tienda.',
+    terms:[['API','Interfaz de programación de aplicaciones: un acuerdo para que un programa use datos o funciones de otro.'],['Petición','El mensaje con el que un programa solicita una operación.'],['Respuesta','El mensaje que devuelve el otro programa con el resultado o un error.'],['Interfaz','La parte que otro programa puede usar. Una API también puede existir dentro de un teléfono o una biblioteca, sin usar internet.']],
+    problem:'La pantalla quiere conocer el stock del producto 7. ¿Cómo usa el acuerdo del catálogo?',
+    steps:['La pantalla prepara una petición para consultar el producto 7.','El catálogo busca la ficha siguiendo las reglas de su API.','Devuelve una respuesta con el stock o con una explicación de que la ficha no existe.'],
+    result:'La pantalla usa el resultado sin necesitar conocer cómo guarda internamente el catálogo sus datos.',
+    use:'Consumirás APIs cuando una aplicación consulte pagos, productos o mapas. Crearás una API cuando otro programa necesite usar tu servicio.',
+    prompt:'Compara consultar y ofrecer el catálogo.',
+    options:[['La pantalla consulta','Necesita el stock del producto 7','Envía una petición','Consume la API','Usa un servicio que ya existe.'],['El catálogo responde','Recibe una consulta del producto 7','Busca la ficha y contesta','Ofrece la API','Implementa el acuerdo que otros programas utilizan.']]
+  },
+  '4:viaje': {
+    situation:'Una persona pulsa «Ver producto» y su navegador necesita pedir los datos al catálogo. Veamos el recorrido completo sin saltarnos quién hace qué.',
+    terms:[['Cliente','El programa que inicia la petición; en este caso, la pantalla.'],['Servidor','El programa que recibe la petición y prepara una respuesta. Un mismo programa puede ser servidor en una conversación y cliente de otro servicio en otra.'],['HTTP','Protocolo de transferencia de hipertexto: un conjunto de reglas para expresar peticiones y respuestas en la web.']],
+    problem:'La pantalla solicita el producto 7 a un catálogo web. ¿Qué viaja en cada dirección?',
+    steps:['La pantalla, como cliente, envía una petición HTTP al catálogo.','El servidor la recibe, busca el producto y prepara el resultado.','La respuesta vuelve al cliente, que puede mostrar el producto.'],
+    result:'La petición viaja del cliente al servidor y la respuesta regresa. El servidor no es necesariamente otra computadora: también puede estar en tu propio equipo.',
+    use:'Dibujar este viaje ayuda a encontrar dónde revisar cuando una pantalla no muestra datos: solicitud, servicio o respuesta.',
+    prompt:'Sigue las flechas de la comunicación.',
+    options:[['Primera flecha','Pantalla → catálogo','Pedir producto 7','Petición','La pantalla inicia la consulta.'],['Flecha de vuelta','Catálogo → pantalla','Devolver el resultado','Respuesta','El catálogo devuelve datos o un error.']]
+  },
+  '4:direccion': {
+    situation:'El catálogo tiene muchos productos. La pantalla necesita pedir una ficha concreta e indicar qué quiere hacer con ella.',
+    terms:[['Ruta','La parte de la dirección que identifica un recurso dentro de un servicio; por ejemplo, /productos/7.'],['Método HTTP','La acción indicada en la petición, por ejemplo GET para consultar.'],['Endpoint','Punto de acceso: una operación disponible en una dirección; para entender este ejemplo, léelo como método más ruta.'],['{id} y ?','En la documentación, {id} es un espacio para un identificador real. Después de ? pueden aparecer filtros, como ?estado=listo.'],['DELETE','Método HTTP que suele solicitar la eliminación de un recurso según el contrato del servicio.']],
+    problem:'La documentación indica GET /productos/7. ¿Qué representa cada parte?',
+    steps:['GET indica que se solicita una lectura.','/productos señala la colección de productos.','/7 identifica la ficha 7 dentro de esa colección.'],
+    result:'GET /productos/7 consulta la ficha 7 según el contrato de este catálogo. GET y la ruta cumplen funciones diferentes.',
+    use:'Leer método y ruta por separado te permite construir solicitudes correctas y entender la documentación de una API.',
+    prompt:'Cambia el identificador sin cambiar la acción.',
+    options:[['Producto 7','GET /productos/7','Consultar la ficha 7','Lee el producto 7','GET indica lectura y 7 identifica la ficha.'],['Producto 9','GET /productos/9','Consultar la ficha 9','Lee el producto 9','La acción es igual; cambió la ficha solicitada.']]
+  },
+  '4:rest': {
+    situation:'Una tienda quiere consultar, crear o modificar productos usando una API web. El diseño debe dejar claro qué recurso se trata y qué acción se solicita.',
+    terms:[['Recurso','La cosa que la API representa, como una ficha de producto.'],['REST','Un estilo de diseño para sistemas en red que organiza, entre otras cosas, el acceso a recursos mediante una interfaz uniforme.'],['GET y POST','Métodos HTTP: GET suele consultar; POST suele enviar datos para crear o procesar algo según el contrato.'],['PATCH','Método HTTP usado para solicitar cambios parciales de un recurso cuando el servicio lo admite.'],['Peticiones sin estado de sesión','Cada petición incluye la información necesaria para procesarla. El servidor puede seguir guardando los productos o pedidos.']],
+    problem:'La API del ejemplo ofrece GET /productos/7 y POST /productos. ¿Cuál se usa para leer la ficha 7?',
+    steps:['Identifica la intención: leer una ficha existente.','La ruta /productos/7 señala la ficha solicitada.','GET indica la lectura; POST /productos tiene otra operación definida por el catálogo.'],
+    result:'Usa GET /productos/7 para esa consulta. El significado exacto de cada operación siempre se confirma en la documentación.',
+    use:'Diseñar recursos y acciones de forma consistente ayuda a otras personas a integrar y mantener tu servicio.',
+    prompt:'Compara las dos acciones de este catálogo.',
+    options:[['Consultar una ficha','GET /productos/7','Leer un recurso existente','Consulta','La ruta identifica el producto 7.'],['Crear una ficha','POST /productos + datos','Enviar datos de un producto','Creación solicitada','El catálogo decide si acepta los datos y responde.']]
+  },
+  '4:mensajes': {
+    situation:'El catálogo responde a una consulta. Para saber si funcionó y qué producto devolvió necesitas leer distintas partes de la respuesta.',
+    terms:[['Código de estado HTTP','Un número que comunica el resultado general de la petición; 200 indica éxito y 404 que no se encontró lo solicitado.'],['Cabecera','Una etiqueta con información adicional sobre el mensaje, como el tipo de contenido.'],['Cuerpo','La parte del mensaje que transporta el contenido, por ejemplo los datos de un producto.'],['JSON','Un formato de texto para representar datos, por ejemplo {"cantidad":2}.'],['201 y Location','201 suele indicar que se creó un recurso. La cabecera Location puede indicar su dirección.']],
+    problem:'El catálogo responde con estado 200 y un cuerpo que contiene stock: 4. ¿Qué indica cada dato?',
+    steps:['El estado 200 indica que la petición se atendió con éxito.','El cuerpo contiene el dato de la aplicación: quedan 4 unidades.','Una cabecera puede indicar el formato del cuerpo, por ejemplo application/json.'],
+    result:'200 describe el resultado de HTTP; 4 es una cantidad del producto. No significan lo mismo.',
+    use:'Separar estado, cabeceras y cuerpo ayuda a diagnosticar si faltan datos, hay un error o el formato es distinto del esperado.',
+    prompt:'La misma consulta puede tener resultados diferentes.',
+    options:[['Ficha encontrada','Estado 200 · stock 4','Leer estado y cuerpo','Consulta correcta, 4 unidades','El número 4 es un dato del producto.'],['Ficha inexistente','Estado 404','Leer el estado','No se encontró','El servidor respondió, pero no encontró lo solicitado.']]
+  },
+  '4:familias': {
+    situation:'Al buscar cómo conectar sistemas puedes encontrar API web, bibliotecas, REST o GraphQL. Esas palabras describen aspectos diferentes, no una única lista de rivales.',
+    terms:[['API de biblioteca','Funciones que usa tu programa desde una biblioteca instalada.'],['API web','Una interfaz a la que accedes mediante la red, a menudo usando HTTP.'],['REST y GraphQL','Dos formas de diseñar o consultar APIs; GraphQL usa un lenguaje de consulta para pedir campos definidos por el servicio.'],['RPC','Llamada a procedimiento remoto: una forma de pedir una operación por su nombre y sus datos de entrada.'],['Acceso privado','Una API privada o de socios restringe quién puede usarla; también puede ser web y usar REST.']],
+    problem:'Necesitas consultar productos de otra aplicación por internet. ¿Qué debes mirar primero?',
+    steps:['Comprueba que el servicio ofrece una API accesible por red.','Lee su documentación para conocer cómo autenticarte y qué operaciones admite.','Sigue el formato que ofrece: por ejemplo, rutas de una API REST o consultas GraphQL.'],
+    result:'Una API web describe dónde se accede; REST o GraphQL describen formas de organizar o pedir datos. Una biblioteca también puede tener su propia API.',
+    use:'En un trabajo real no eliges solo por el nombre: revisas el contrato, los datos disponibles y las necesidades de la aplicación.',
+    prompt:'Clasifica dos situaciones distintas.',
+    options:[['Función instalada','Tu programa llama una función de una biblioteca','Usar una interfaz en el mismo programa','API de biblioteca','La interfaz expone funciones utilizables desde tu código.'],['Catálogo remoto','Tu programa envía una consulta por internet','Usar una interfaz por la red','API web','Todavía debes leer qué formato y operaciones admite.']]
+  },
+  '4:avisos': {
+    situation:'Una tienda necesita saber cuándo un pedido está listo. Puede preguntar periódicamente o recibir un aviso cuando ocurre el cambio.',
+    terms:[['Consulta periódica','La aplicación pregunta cada cierto tiempo si hubo cambios.'],['Evento','Un hecho que ocurrió, como «pedido preparado».'],['Webhook','Un aviso que un servicio envía a una dirección preparada por otro programa cuando sucede un evento.'],['WebSocket y SSE','WebSocket permite mensajes en ambos sentidos por una conexión abierta. SSE permite que el servidor envíe novedades al cliente en un sentido.']],
+    problem:'El catálogo avisa al sistema de entregas cuando el pedido 42 está listo. ¿Quién envía el aviso?',
+    steps:['El sistema de entregas prepara una dirección para recibir avisos y la registra.','El catálogo detecta que el pedido 42 está listo.','El catálogo envía un mensaje a esa dirección; el receptor comprueba el aviso y actúa.'],
+    result:'El catálogo inicia el aviso en este ejemplo. Para usarlo en producción hay que verificar su origen y gestionar posibles reintentos.',
+    use:'Los avisos son útiles para pagos o pedidos, cuando interesa reaccionar a cambios sin consultar continuamente.',
+    prompt:'Compara quién inicia cada intercambio.',
+    options:[['Consultar periódicamente','La pantalla pregunta cada minuto','¿Está listo el pedido?','La pantalla inicia','Puede recibir la misma respuesta varias veces.'],['Recibir un aviso','El catálogo detecta el cambio','Envía un aviso al receptor','El catálogo inicia','El receptor necesita una dirección preparada para recibirlo.']]
+  },
+  '4:acceso': {
+    situation:'Dos personas usan un catálogo. Una puede consultar los productos; otra también tiene permiso para cambiar los precios.',
+    terms:[['Autenticación','Comprobar quién se presenta, por ejemplo mediante credenciales.'],['Autorización','Comprobar qué acciones tiene permiso para realizar esa identidad.'],['Credencial','Un dato usado para demostrar identidad, como una contraseña o una clave de acceso.'],['401 y 403','En HTTP, 401 suele indicar que faltan credenciales válidas; 403 que el servidor rechaza la operación por falta de permiso u otra política.'],['OAuth 2.0','Un marco para delegar acceso limitado a una aplicación sin entregarle la contraseña de la cuenta.']],
+    problem:'Una persona inició sesión correctamente e intenta cambiar un precio. Su cuenta solo permite consultar.',
+    steps:['La autenticación confirma qué cuenta hizo la petición.','El servicio comprueba los permisos de esa cuenta para cambiar precios.','La cuenta solo puede consultar, por lo que la modificación se rechaza.'],
+    result:'Haber iniciado sesión no concede automáticamente permiso para cualquier acción.',
+    use:'Necesitas ambas comprobaciones al proteger pedidos, cuentas y operaciones administrativas de una API.',
+    prompt:'Compara dos permisos sobre la misma operación.',
+    options:[['Cuenta de lectura','Identidad confirmada · permiso de consulta','Intentar cambiar un precio','Rechazar cambio','La identidad es válida, pero no tiene ese permiso.'],['Cuenta administradora','Identidad confirmada · permiso para modificar','Intentar cambiar un precio','Permitir según la regla','La cuenta tiene el permiso requerido en este ejemplo.']]
+  },
+  '5:j1': {
+    situation:'Una tienda guarda clientes en una tabla y necesita mostrar solo los nombres de quienes tienen 18 años o más.',
+    terms:[['Base de datos','Un sistema para guardar y consultar información organizada.'],['Tabla','Una colección de registros organizados en filas y columnas.'],['SQL','Lenguaje de consulta estructurado: permite pedir o modificar datos en muchas bases de datos.']],
+    problem:'La tabla tiene Ana, 17 años; Beto, 20; y Carla, 25. Queremos nombres con edad ≥ 18.',
+    steps:['La consulta SELECT nombre FROM clientes pide la columna nombre de la tabla clientes.','WHERE edad >= 18 añade la condición de edad mínima.','Ana no cumple; Beto y Carla sí cumplen y aparecen en el resultado.'],
+    result:'El resultado contiene Beto y Carla. La tabla conserva también a Ana: esta consulta solo selecciona filas.',
+    use:'Consultar datos es habitual en catálogos, pedidos e informes. Siempre debes comprobar qué filas elige una condición.',
+    prompt:'Cambia la edad mínima de la consulta.',
+    options:[['Mínimo 18','Ana 17 · Beto 20 · Carla 25','Elegir edad ≥ 18','Beto y Carla','Ana queda por debajo del límite.'],['Mínimo 21','Ana 17 · Beto 20 · Carla 25','Elegir edad ≥ 21','Carla','Solo Carla cumple esa condición.']]
+  },
+  '5:proyecto': {
+    situation:'Vas a construir un catálogo para que una pantalla consulte productos. Necesitas distinguir el programa que pide de aquel que busca y responde.',
+    terms:[['Cliente','El programa que inicia una solicitud; aquí, la pantalla de la tienda.'],['Servidor','El programa que recibe la solicitud y ofrece el catálogo.'],['GET /productos/7','Una petición HTTP que, según este proyecto, consulta la ficha con identificador 7.']],
+    problem:'La pantalla pide GET /productos/7 y la ficha existe con stock 4. ¿Qué hace el servicio?',
+    steps:['Recibe la petición y reconoce la ruta /productos/7.','Busca la ficha con identificador 7 en su almacenamiento.','Prepara una respuesta de éxito con la información de la ficha.'],
+    result:'La pantalla recibe la ficha y puede mostrar 4 unidades. Si la ficha no existe, el servicio responde según su contrato, por ejemplo con 404.',
+    use:'Este es el recorrido que implementarás al crear tu primera API: recibir, buscar, decidir y responder.',
+    prompt:'Compara una ficha existente con una inexistente.',
+    options:[['Existe la ficha 7','GET /productos/7 · ficha encontrada','Buscar y responder','200 con datos','El cuerpo puede contener el stock.'],['No existe la ficha 9','GET /productos/9 · ficha ausente','Buscar y responder','404','La respuesta indica que no se encontró.']]
+  },
+  '5:guardar': {
+    situation:'Creas un producto y después reinicias el servidor. Quieres que siga existiendo cuando vuelvas a consultarlo.',
+    terms:[['Memoria temporal','Espacio que usa un programa mientras se ejecuta; sus datos pueden desaparecer al terminar.'],['Persistencia','Capacidad de guardar información para recuperarla más adelante.'],['SQLite','Un sistema de base de datos que puede almacenar sus tablas en un archivo del equipo.']],
+    problem:'Guardas el producto 1 en SQLite, reinicias el servicio y consultas otra vez el producto 1.',
+    steps:['El servicio escribe los datos del producto en la base de datos.','El proceso se detiene y vuelve a iniciarse.','El servicio consulta el mismo archivo y recupera la ficha.'],
+    result:'Si aparece la misma ficha tras el reinicio, comprobaste ese caso de persistencia. Conviene probar también otros errores y respaldar los datos.',
+    use:'Persistir productos y pedidos evita depender únicamente de la memoria de un proceso que puede detenerse.',
+    prompt:'Compara dónde se guardó la ficha.',
+    options:[['Solo memoria','Producto en una variable temporal','Reiniciar el programa','Puede perderse','La variable del proceso anterior deja de existir.'],['Archivo SQLite','Producto guardado en la base','Reiniciar y consultar','Puede recuperarse','El servicio debe volver a abrir el archivo correcto.']]
+  },
+  '5:pruebas': {
+    situation:'Tu catálogo debe aceptar stock cero y rechazar cantidades negativas. Antes de darlo por terminado necesitas comprobar ambas reglas.',
+    terms:[['Prueba','Una comprobación que compara lo observado con lo que se esperaba.'],['Resultado esperado','El comportamiento que debería ocurrir según la regla.'],['Git','Una herramienta que conserva un historial de versiones del proyecto.']],
+    problem:'¿Cómo compruebas la regla del stock con los valores 0 y −1?',
+    steps:['Anota antes de ejecutar: 0 debe aceptarse y −1 debe rechazarse.','Envía cada valor por separado al programa y observa su respuesta.','Compara lo observado con lo esperado; corrige la regla si no coinciden.'],
+    result:'Una prueba en el límite y otra por debajo comprueban comportamientos distintos. Guardar una versión con Git conserva el cambio, pero no garantiza que esté libre de errores.',
+    use:'Esta forma de probar es útil al modificar validaciones de productos, pagos o permisos antes de compartir el proyecto.',
+    prompt:'Selecciona un caso de prueba y mira qué se espera.',
+    options:[['Stock 0','Entrada: 0','Aplicar la regla del catálogo','Aceptar','El límite cero está permitido.'],['Stock −1','Entrada: −1','Aplicar la regla del catálogo','Rechazar','Un stock negativo incumple la regla.']]
+  }
+};
+
+// Las clases complementarias también tienen ejemplos y pruebas independientes de sus preguntas.
+const courseSupplementMaterials={
+  a1:{
+    situation:'Vas a comprar marcadores. Antes de calcular, necesitas separar los datos conocidos de la respuesta que te piden.',
+    terms:[['Entrada','Un dato que ya conoces o recibes, como la cantidad de marcadores.'],['Proceso','Las operaciones que haces con esos datos.'],['Salida','El resultado que quieres encontrar.']],
+    problem:'Compras 5 marcadores a R$ 7 cada uno. ¿Cuánto cuesta toda la compra?',
+    steps:['Las entradas son 5 marcadores y R$ 7 por marcador.','Multiplica cantidad por precio: 5 × 7 = 35.','Escribe la respuesta con unidad: R$ 35.'],
+    result:'La salida es el precio total, no la cantidad de marcadores.',use:'Separar entrada, proceso y salida ayuda a preparar instrucciones para un programa.',
+    prompt:'Identifica qué resultado se pide en cada situación.',options:[['Precio de la compra','3 marcadores · R$ 2 cada uno','Multiplicar 3 × 2','R$ 6','La salida es dinero.'],['Cantidad de objetos','3 marcadores · R$ 2 cada uno','Contar marcadores','3 marcadores','La salida ahora es una cantidad, no un precio.']]
+  },
+  a2:{
+    situation:'Una tienda cobra entradas y una tasa fija. El orden de las operaciones cambia el resultado.',
+    terms:[['Paréntesis','Agrupan las operaciones que deben resolverse primero.'],['Multiplicación y división','En una cuenta sin paréntesis se resuelven antes que las sumas y restas.'],['Mismo nivel','Entre operaciones de igual prioridad, se avanza de izquierda a derecha.']],
+    problem:'Calcula 4 × 8 + 5, donde las entradas cuestan R$ 8 cada una y la tasa fija es R$ 5.',
+    steps:['Primero calcula 4 × 8 = 32.','Después añade la tasa una vez: 32 + 5 = 37.','El pago es R$ 37.'],
+    result:'El resultado cambia si los paréntesis agrupan otra operación.',use:'Estas reglas permiten calcular totales sin cobrar por error una tasa fija varias veces.',
+    prompt:'Prueba la misma cuenta con y sin paréntesis.',options:[['Sin paréntesis','2 × 3 + 4','Primero multiplicar','10','2 × 3 = 6; después 6 + 4 = 10.'],['Con paréntesis','2 × (3 + 4)','Primero resolver el paréntesis','14','3 + 4 = 7; después 2 × 7 = 14.']]
+  },
+  a3:{
+    situation:'Un recibo muestra precios con centavos. Al sumar o restar, cada cifra debe conservar su posición respecto a la coma.',
+    terms:[['Decimal','Un número que puede representar partes de una unidad.'],['Centavo','La centésima parte de un real: 100 centavos forman R$ 1.'],['Coma decimal','Separa las unidades de sus partes en esta escritura: R$ 2,50 son 2 reales y 50 centavos.']],
+    problem:'Compras tres cuadernos a R$ 12,50 cada uno. ¿Cuánto pagas?',
+    steps:['Cada cuaderno cuesta 1.250 centavos.','Multiplica 1.250 × 3 = 3.750 centavos.','Divide por 100: 3.750 centavos son R$ 37,50.'],
+    result:'El total es R$ 37,50.',use:'Trabajar con centavos ayuda a comprender el cálculo de precios y cambio.',
+    prompt:'Suma precios cuidando las comas.',options:[['R$ 2,50 + R$ 1,25','250 centavos y 125 centavos','Sumar 250 + 125','R$ 3,75','375 centavos equivalen a R$ 3,75.'],['R$ 2,50 + R$ 0,75','250 centavos y 75 centavos','Sumar 250 + 75','R$ 3,25','325 centavos equivalen a R$ 3,25.']]
+  },
+  a4:{
+    situation:'Una etiqueta muestra un descuento. Hay que distinguir el dinero que se resta del importe que aún queda por pagar.',
+    terms:[['Porcentaje','Una cantidad por cada cien: 20 % equivale a 20 de cada 100.'],['Descuento','La parte que se resta del precio original.'],['Precio final','El precio original menos el descuento calculado.']],
+    problem:'Una compra cuesta R$ 35 y tiene 20 % de descuento. ¿Cuánto se paga?',
+    steps:['20 % equivale a 20/100, es decir 0,20.','Calcula el descuento: 35 × 0,20 = R$ 7.','Resta el descuento: 35 − 7 = R$ 28.'],
+    result:'Se ahorran R$ 7 y se pagan R$ 28.',use:'En una tienda o aplicación de ventas necesitas guardar por separado descuento y precio final.',
+    prompt:'Compara dos rebajas del mismo precio.',options:[['50 % de R$ 40','Precio R$ 40','Descontar la mitad','Pagar R$ 20','El descuento es R$ 20.'],['10 % de R$ 40','Precio R$ 40','Descontar una décima parte','Pagar R$ 36','El descuento es R$ 4.']]
+  },
+  a5:{
+    situation:'Un repartidor anota la duración de varias entregas y quiere obtener una medida que las resuma.',
+    terms:[['Media o promedio','La suma de varios valores dividida por cuántos valores hay.'],['Suma','La reunión de todas las cantidades del ejemplo.'],['Cantidad de valores','El número de observaciones, usado como divisor.']],
+    problem:'Tres entregas tardaron 8, 10 y 12 minutos. ¿Cuál fue la media?',
+    steps:['Suma las duraciones: 8 + 10 + 12 = 30.','Cuenta tres entregas.','Divide 30 entre 3: el promedio es 10 minutos.'],
+    result:'10 minutos resume estas tres entregas, aunque ninguna regla obliga a que cada una tardara exactamente eso.',use:'Las medias ayudan a resumir tiempos o notas, pero conviene mirar los valores originales también.',
+    prompt:'Calcula el promedio de dos medidas.',options:[['4 y 8 minutos','Dos entregas: 4 y 8','Sumar 12 y dividir entre 2','6 minutos','Hay dos valores, así que se divide entre 2.'],['6 y 8 minutos','Dos entregas: 6 y 8','Sumar 14 y dividir entre 2','7 minutos','El total se reparte entre dos observaciones.']]
+  },
+  a6:{
+    situation:'Doblas una hoja y las capas se duplican. Una potencia ofrece una forma breve de escribir multiplicaciones repetidas.',
+    terms:[['Base','El número que se multiplica por sí mismo.'],['Exponente','El número pequeño que indica cuántas veces aparece la base como factor.'],['Potencia','La expresión que reúne base y exponente, por ejemplo 2³.']],
+    problem:'Partiendo de una capa, la duplicas tres veces. ¿Cuántas capas obtienes?',
+    steps:['Primera duplicación: 1 × 2 = 2.','Segunda: 2 × 2 = 4.','Tercera: 4 × 2 = 8; se escribe 2³ = 2 × 2 × 2 = 8.'],
+    result:'Tres duplicaciones producen 8 capas en este modelo.',use:'Las potencias aparecen al contar combinaciones binarias y capacidades de direcciones de red.',
+    prompt:'Añade una multiplicación por 2.',options:[['Dos duplicaciones','Una capa inicial','1 × 2 × 2','4 capas','2² = 4.'],['Tres duplicaciones','Una capa inicial','1 × 2 × 2 × 2','8 capas','2³ = 8.']]
+  },
+  a7:{
+    situation:'Los números 507 y 57 contienen las cifras 5 y 7, pero representan cantidades diferentes porque la posición importa.',
+    terms:[['Cifra','Cada símbolo con el que escribimos un número, del 0 al 9.'],['Valor posicional','La cantidad que representa una cifra según el lugar que ocupa.'],['Cero','Una cifra que puede indicar que no hay unidades en una posición.']],
+    problem:'Descompón 507 en centenas, decenas y unidades.',
+    steps:['El 5 ocupa las centenas: representa 500.','El 0 ocupa las decenas: aporta 0.','El 7 ocupa las unidades: aporta 7; 500 + 0 + 7 = 507.'],
+    result:'El cero conserva la posición: 507 no equivale a 57.',use:'Entender posiciones prepara para leer números binarios, donde cada posición también tiene un valor.',
+    prompt:'Compara cuánto vale la cifra 5.',options:[['En 507','5 está en las centenas','5 × 100','500','El cero conserva la posición de las decenas.'],['En 57','5 está en las decenas','5 × 10','50','La misma cifra vale algo distinto por su posición.']]
+  },
+  b3:{
+    situation:'Cuatro luces están sobre columnas de valor 8, 4, 2 y 1. Una luz encendida aporta el valor de su columna.',
+    terms:[['Binario','Una forma de escribir números usando solo 0 y 1.'],['Bit','Una cifra binaria; puede ser 0 o 1.'],['Posición','Lugar de la cifra; aquí sus valores, de izquierda a derecha, son 8, 4, 2 y 1.']],
+    problem:'¿Qué cantidad representa 0101 con columnas 8, 4, 2 y 1?',
+    steps:['La primera cifra es 0: no aporta 8.','La segunda es 1: aporta 4. La tercera es 0: no aporta 2.','La última es 1: aporta 1; 4 + 1 = 5.'],
+    result:'0101 representa 5 en este ejemplo.',use:'Los bits permiten representar datos; leer sus posiciones es la base para comprender direcciones y operaciones binarias.',
+    prompt:'Enciende una combinación de luces.',options:[['0101','Columnas 8 · 4 · 2 · 1','Sumar 4 + 1','5','Solo las columnas con 1 aportan valor.'],['0011','Columnas 8 · 4 · 2 · 1','Sumar 2 + 1','3','Las dos luces de la derecha están encendidas.']]
+  },
+  b4:{
+    situation:'Una máquina dispone de tarjetas con valores 8, 4, 2 y 1. Quieres elegir una combinación que sume cierta cantidad.',
+    terms:[['Binario','Representación numérica que usa las cifras 0 y 1.'],['Bit','Una de esas cifras: 1 indica que se utiliza esa posición y 0 que no.'],['Conversión','Cambiar la forma de escribir una cantidad sin cambiar su valor.']],
+    problem:'Representa 10 usando cuatro posiciones de valor 8, 4, 2 y 1.',
+    steps:['Toma 8: falta 2.','No necesitas 4, pero sí 2; ya completaste 10.','No necesitas 1. Las posiciones elegidas son 1, 0, 1, 0.'],
+    result:'10 en decimal se escribe 1010 en binario de cuatro posiciones.',use:'Convertir y comprobar posiciones sirve al estudiar cómo se representan datos y direcciones.',
+    prompt:'Construye una cantidad con las tarjetas.',options:[['Cantidad 5','Tarjetas 8 · 4 · 2 · 1','Elegir 4 y 1','0101','4 + 1 = 5.'],['Cantidad 11','Tarjetas 8 · 4 · 2 · 1','Elegir 8, 2 y 1','1011','8 + 2 + 1 = 11.']]
+  },
+  b5:{
+    situation:'Dos personas obtienen escrituras binarias distintas para una cantidad. Puedes comprobar cada una sumando los valores de sus posiciones.',
+    terms:[['Binario','Una escritura numérica con 0 y 1.'],['Decimal','La escritura habitual basada en diez cifras, del 0 al 9.'],['Comprobación inversa','Volver desde la representación obtenida hasta la cantidad original.']],
+    problem:'Comprueba si 1011 representa 11, usando posiciones 8, 4, 2 y 1.',
+    steps:['El primer 1 aporta 8 y el siguiente 0 no aporta 4.','Los dos últimos 1 aportan 2 y 1.','Suma 8 + 2 + 1 = 11 y compara con la cantidad buscada.'],
+    result:'La escritura 1011 sí representa 11.',use:'Comprobar en el camino de vuelta permite detectar una posición encendida por error.',
+    prompt:'Verifica dos escrituras distintas.',options:[['0101','Columnas 8 · 4 · 2 · 1','4 + 1','5','Es una representación de 5.'],['0111','Columnas 8 · 4 · 2 · 1','4 + 2 + 1','7','Es una representación de 7.']]
+  },
+  d1:{
+    situation:'Quieres que un programa escrito en C muestre un saludo en la pantalla de una terminal.',
+    terms:[['C','Un lenguaje para escribir programas.'],['Terminal','Una ventana donde puedes ejecutar programas y leer su salida de texto.'],['printf','Una función de C que muestra texto o valores siguiendo un formato. En printf("%d", 7), %d indica dónde mostrar el entero 7.']],
+    problem:'La instrucción printf("Hola"); aparece en un programa C preparado para ejecutarse. ¿Qué muestra?',
+    steps:['El texto entre comillas es Hola.','printf lo envía a la salida de texto.','El punto y coma marca el final de la instrucción en C.'],
+    result:'Aparece Hola. El programa completo también necesita las declaraciones y estructura correspondientes.',use:'Mostrar valores durante una prueba te ayuda a entender qué está haciendo un programa.',
+    prompt:'Cambia el texto de la instrucción.',options:[['Saludo','printf("Hola");','Mostrar el texto entre comillas','Hola','El punto y coma termina la instrucción.'],['Aviso','printf("Listo");','Mostrar el texto entre comillas','Listo','El mensaje cambió, la función es la misma.']]
+  },
+  d2:{
+    situation:'En C, una división entre números enteros puede dar un resultado distinto de la división decimal que esperabas.',
+    terms:[['Entero','Un número sin parte decimal, como 15 o 2.'],['División entera','En C, dividir dos enteros descarta la parte fraccionaria del resultado.'],['Número decimal','Un valor que puede tener parte fraccionaria; en el código de C se usa un punto, como 15.0. double es un tipo que puede guardar un valor decimal, pero asignarle el resultado de dos enteros no recupera la fracción ya descartada.']],
+    problem:'Compara 15 / 2 con 15.0 / 2 en C.',
+    steps:['En 15 / 2, ambos valores son enteros: se obtiene 7.','En 15.0 / 2, el primer valor tiene tipo decimal: el resultado es 7.5.','La operación se decide con los tipos de sus valores antes de guardar el resultado.'],
+    result:'Los mismos números matemáticos pueden producir resultados diferentes según cómo estén representados en C.',use:'Conviene revisar los tipos al calcular promedios o proporciones para no perder la parte fraccionaria.',
+    prompt:'Compara dos formas de dividir 11 entre 2.',options:[['11 / 2','Ambos valores son enteros','División entera en C','5','Se descarta la parte fraccionaria.'],['11.0 / 2','El primer valor es decimal','División decimal en C','5.5','Se conserva la parte fraccionaria.']]
+  },
+  d3:{
+    situation:'Quieres comprobar si una variable contiene una cantidad, pero un signo diferente podría cambiarla en lugar de compararla.',
+    terms:[['Variable','Un nombre que guarda un valor.'],['Asignación =','Guarda el valor de la derecha en la variable de la izquierda.'],['Comparación ==','Pregunta si dos valores son iguales sin cambiar la variable. En C, una asignación dentro de if también cambia la variable; el valor asignado 0 se interpreta como falso.']],
+    problem:'La variable unidades vale 4. Compara unidades == 3 con unidades = 3 en C.',
+    steps:['unidades == 3 pregunta si 4 es igual a 3: la respuesta es falsa y unidades sigue valiendo 4.','unidades = 3 guarda 3 en unidades.','Después de la asignación, el valor anterior 4 fue reemplazado.'],
+    result:'Un solo signo igual guarda; dos signos iguales comparan.',use:'Distinguirlos evita cambiar el stock accidentalmente dentro de una condición.',
+    prompt:'Elige una operación sobre unidades = 4.',options:[['Comparar','unidades vale 4','unidades == 3','Falso · sigue valiendo 4','La comparación no modifica el valor.'],['Asignar','unidades vale 4','unidades = 3','Ahora vale 3','La asignación reemplaza el valor.']]
+  },
+  d4:{
+    situation:'Un programa C guarda varias notas en casillas consecutivas. Para leer una nota necesita indicar la posición correcta.',
+    terms:[['Arreglo','Una colección de elementos del mismo tipo; también se llama array en inglés.'],['Índice','El número de la posición que se desea leer.'],['Índice inicial','En C el primer elemento está en la posición 0.']],
+    problem:'El arreglo notas contiene {5, 7, 9}. ¿Dónde está el 9?',
+    steps:['notas[0] es el primer elemento: 5.','notas[1] es el segundo: 7.','notas[2] es el tercero: 9.'],
+    result:'Para leer 9 usa notas[2]. notas[3] queda fuera de este arreglo de tres elementos.',use:'Leer fuera del arreglo puede causar errores; contar desde cero es esencial al recorrer datos.',
+    prompt:'Consulta dos posiciones válidas.',options:[['Posición 0','notas = {5, 7, 9}','Leer notas[0]','5','El primer índice es 0.'],['Posición 2','notas = {5, 7, 9}','Leer notas[2]','9','La tercera posición tiene índice 2.']]
+  },
+  g1:{
+    situation:'Escribes una nota y se apaga el equipo. El resultado depende de si los cambios se guardaron en un almacenamiento persistente.',
+    terms:[['RAM','Memoria de trabajo que conserva datos de programas mientras el equipo está funcionando; normalmente pierde su contenido al apagarse.'],['Almacenamiento','Un dispositivo, como un SSD, que puede conservar archivos después de apagar.'],['Guardar','Pedir a la aplicación que escriba los cambios en el archivo de almacenamiento.']],
+    problem:'Escribes una línea, guardas el archivo y cierras el programa. ¿Cómo la recuperas?',
+    steps:['La aplicación recibe el texto mientras trabajas.','Al guardar, escribe los cambios en el archivo seleccionado.','Al volver a abrir ese archivo puedes leer lo que se guardó.'],
+    result:'Los cambios guardados suelen persistir. Las aplicaciones pueden tener recuperación automática, pero no conviene asumirla.',use:'La diferencia entre memoria temporal y almacenamiento es esencial para diseñar programas que conserven datos.',
+    prompt:'Compara si se guardaron los cambios.',options:[['Guardado','La nueva línea se escribió en el archivo','Cerrar y volver a abrir','La línea puede recuperarse','Se consulta el archivo guardado.'],['Sin guardar','La línea solo está en la sesión del editor','Apagar antes de guardar','Puede perderse','Una función de recuperación automática podría cambiar el resultado.']]
+  },
+  g2:{
+    situation:'Quieres que otra persona lea un informe en Linux sin darle permiso para modificarlo.',
+    terms:[['Permiso de lectura (r)','Permite leer el contenido de un archivo; en esta suma vale 4.'],['Permiso de escritura (w)','Permite modificarlo; vale 2.'],['Permiso de ejecución (x)','Permite ejecutar un archivo cuando corresponde; vale 1.']],
+    problem:'¿Qué número representa lectura y ejecución, sin escritura?',
+    steps:['Lectura aporta 4.','Ejecución aporta 1. Escritura no se incluye.','Suma 4 + 1 = 5.'],
+    result:'El dígito 5 representa lectura y ejecución. Los permisos se establecen por propietario, grupo y otros.',use:'Elegir permisos adecuados reduce cambios accidentales y accesos innecesarios.',
+    prompt:'Suma los permisos elegidos.',options:[['Solo lectura','Lectura 4','4','4 · r--','No incluye escritura ni ejecución.'],['Lectura y ejecución','Lectura 4 · ejecución 1','4 + 1','5 · r-x','No incluye escritura.']]
+  },
+  h1:{
+    situation:'Una dirección de red tiene un sufijo como /24. Ese número indica el tamaño de su prefijo de red, no el número de puerto.',
+    terms:[['IPv4','Una forma de dirección de red compuesta por 32 bits, normalmente escrita con cuatro números separados por puntos.'],['Bit','Una cifra que puede ser 0 o 1.'],['Prefijo /24','Indica que los primeros 24 bits forman el prefijo de red; los restantes identifican posiciones dentro de ese espacio de direcciones.']],
+    problem:'Una dirección IPv4 termina en /24. ¿Cuántos bits quedan fuera del prefijo?',
+    steps:['IPv4 tiene 32 bits en total.','El prefijo ocupa 24.','Resta 32 − 24 = 8 bits restantes.'],
+    result:'Quedan 8 bits fuera del prefijo. Esto no es un número de puerto.',use:'Leer prefijos ayuda a entender si dos direcciones pertenecen a una misma red configurada.',
+    prompt:'Cambia el tamaño del prefijo.',options:[['Prefijo /16','32 bits en total','32 − 16','16 bits restantes','La mitad de los bits queda fuera del prefijo.'],['Prefijo /28','32 bits en total','32 − 28','4 bits restantes','Un prefijo mayor deja menos bits restantes.']]
+  },
+  h2:{
+    situation:'Una aplicación consulta un catálogo y otra envía mediciones frecuentes. Elegir cómo transportar los datos depende de qué pérdida o espera tolera cada caso.',
+    terms:[['TCP','Protocolo de transporte que ofrece un flujo ordenado de bytes y retransmite datos perdidos mientras la conexión funciona.'],['UDP','Protocolo de transporte de mensajes independientes, llamados datagramas, sin garantía propia de entrega u orden.'],['Fiabilidad de la aplicación','Reglas adicionales, como confirmar que una venta se guardó, que puede necesitar un programa aunque use TCP.']],
+    problem:'Compara una consulta de catálogo con un panel que recibe temperaturas cada segundo.',
+    steps:['El catálogo necesita recibir correctamente los datos solicitados; TCP suele ser una opción adecuada.','El panel puede preferir una lectura nueva a esperar una antigua perdida; UDP puede servir si la aplicación tolera esas pérdidas.','En ambos casos la aplicación decide qué hacer con la información y sus errores.'],
+    result:'El protocolo depende del uso. TCP tampoco cifra automáticamente: para eso se necesita una capa de seguridad adicional.',use:'Al integrar sensores o servicios debes pensar si importan cada dato, el orden y el tiempo de espera.',
+    prompt:'Compara dos necesidades.',options:[['Catálogo','Necesitas recibir la ficha solicitada','Considerar entrega ordenada','TCP suele encajar','La aplicación aún debe comprobar la respuesta.'],['Medida en directo','Una medida nueva sustituye a una perdida','Considerar datagramas independientes','UDP puede encajar','La aplicación debe tolerar pérdidas o añadir sus controles.']]
+  },
+  i1:{
+    situation:'Un equipo se conecta a una red y después abre un sitio por su nombre. La configuración del equipo y la búsqueda de una dirección son tareas diferentes.',
+    terms:[['Dirección IP','Una etiqueta numérica utilizada para localizar una interfaz en una red.'],['DHCP','Protocolo que puede entregar automáticamente configuración de red a un equipo.'],['DNS','Sistema que permite consultar datos asociados a nombres de dominio, entre ellos direcciones IP.']],
+    problem:'El portátil recibe una dirección para la red y luego pregunta qué dirección corresponde a ejemplo.com.',
+    steps:['El equipo puede recibir su propia configuración de red mediante DHCP.','Al buscar ejemplo.com, hace una consulta DNS si necesita resolver el nombre.','Con una dirección obtenida puede intentar conectar con el servicio.'],
+    result:'DHCP configura el equipo; DNS ayuda a encontrar destinos por nombre. También existen configuraciones manuales y respuestas guardadas.',use:'Separar estas funciones ayuda a investigar si falla la conexión del equipo o la búsqueda de un nombre.',
+    prompt:'Identifica qué tarea corresponde a cada sistema.',options:[['Configurar el portátil','El equipo necesita parámetros de red','Solicitar configuración automática','DHCP','Puede entregar dirección y otros parámetros.'],['Buscar un sitio','La aplicación conoce ejemplo.com','Consultar registros del nombre','DNS','Puede devolver una dirección asociada al nombre.']]
+  },
+  i2:{
+    situation:'Una captura de red muestra el tamaño total de una trama y también la cantidad de datos que contiene un segmento TCP. No son la misma medida.',
+    terms:[['Captura','Un registro de información que viajó por una red.'],['Cabecera','Información que acompaña a los datos para indicar cómo transportarlos.'],['tcp.len','En Wireshark, un campo que indica cuántos bytes de datos TCP contiene el segmento.']],
+    problem:'En una captura, Length indica 74 bytes y tcp.len indica 20. ¿Qué representan?',
+    steps:['Length informa el tamaño total de la trama según lo registrado en la captura.','tcp.len indica 20 bytes de datos TCP.','La diferencia incluye información adicional del transporte y la red; su composición depende de la captura.'],
+    result:'Los 20 bytes de datos están dentro del total de 74; no se deben sumar como si fueran medidas independientes.',use:'Al analizar una captura, identificar cada campo ayuda a distinguir contenido de información de transporte.',
+    prompt:'Compara dos campos de una misma captura.',options:[['Length','Trama registrada: 74 bytes','Leer el tamaño total','74 bytes','Incluye más que los datos TCP.'],['tcp.len','Segmento con 20 bytes de datos TCP','Leer solo los datos TCP','20 bytes','Es una parte del total capturado.']]
+  },
+  j2:{
+    situation:'Alquilas una máquina virtual para instalar tu catálogo. Aunque la computadora física pertenece a un proveedor, tú sigues administrando parte del servicio.',
+    terms:[['Nube','Servicios informáticos que se usan mediante la red y se proporcionan bajo demanda.'],['Máquina virtual','Un equipo creado mediante software, con su propio sistema operativo.'],['IaaS','Infraestructura como servicio: el proveedor ofrece recursos como máquinas virtuales; el reparto exacto de responsabilidades depende del contrato.']],
+    problem:'En este ejemplo el proveedor mantiene el equipo físico y tú administras el sistema operativo de la máquina virtual. ¿Quién lo actualiza?',
+    steps:['El proveedor mantiene la infraestructura física según el servicio contratado.','Tú instalas y administras el sistema operativo de la máquina virtual.','En este ejemplo también te corresponde aplicar sus actualizaciones.'],
+    result:'El servicio está en la nube, pero no todas las tareas de administración pasan automáticamente al proveedor.',use:'Antes de publicar una aplicación, lee qué mantiene el proveedor y qué debes configurar, actualizar y respaldar tú.',
+    prompt:'Compara las dos responsabilidades de este ejemplo.',options:[['Equipo físico','Máquina virtual alquilada','Mantener la infraestructura física','Proveedor','Ese trabajo forma parte del servicio supuesto aquí.'],['Sistema invitado','Sistema operativo que administras','Aplicar sus actualizaciones','Cliente','El contrato concreto puede repartir tareas de otra manera.']]
+  }
+};
+
+function courseMaterialFromFocus(id){
+  if(courseSupplementMaterials[id])return courseSupplementMaterials[id];
+  const lesson=byId[id],focus=FOCUS[id],example=lesson.editorial.example;
+  return {
+    situation:focusSituations[id],
+    terms:lesson.theory.slice(0,3).map((description,index)=>['Idea '+(index+1),description]),
+    problem:example.problem,
+    steps:example.steps.map(([title,description])=>title+' '+description),
+    result:example.lesson,
+    use:focus.goal,
+    walkthrough:true
+  };
+}
+function courseMaterialMarkup(stage,unit){
+  const material=courseMaterials[stage+':'+unit.id]||(FOCUS[unit.id]?courseMaterialFromFocus(unit.id):null);
+  if(!material)return '';
+  const options=material.options||[];
+  const visual=material.walkthrough
+    ? '<p>Recorre el ejemplo anterior paso a paso. Puedes retroceder para revisar cada decisión.</p><div class="lesson-walkthrough"><p id="lesson-step-output" aria-live="polite"></p><div class="lesson-explore-buttons"><button type="button" id="lesson-step-prev">← Paso anterior</button><button type="button" id="lesson-step-next">Siguiente paso →</button></div></div>'
+    : '<p>'+esc(material.prompt)+'</p><div class="lesson-explore-buttons" aria-label="Elige una situación">'+options.map((o,i)=>'<button type="button" data-lesson-option="'+i+'" aria-pressed="'+(i===0)+'">'+esc(o[0])+'</button>').join('')+'</div><div class="lesson-flow" aria-live="polite"><div><span>1 · Datos</span><strong id="lesson-input">'+esc(options[0][1])+'</strong></div><div><span>2 · Qué hacemos</span><strong id="lesson-action">'+esc(options[0][2])+'</strong></div><div><span>3 · Resultado</span><strong id="lesson-output">'+esc(options[0][3])+'</strong></div></div><p id="lesson-explanation" class="lesson-explanation">'+esc(options[0][4])+'</p>';
+  return '<section class="course-block lesson-material"><h2>1. ¿Qué está pasando?</h2><p>'+esc(material.situation)+'</p>'+
+    '<h2>2. Conceptos que necesitas</h2><dl class="course-definitions">'+material.terms.map(([term,description])=>'<dt>'+esc(term)+'</dt><dd>'+esc(description)+'</dd>').join('')+'</dl>'+
+    '<div class="new-worked"><strong>Una forma de imaginarlo</strong><p>'+esc(unit.analogy)+'</p></div>'+
+    '<h2>3. Ejemplo resuelto, paso a paso</h2><p>'+esc(material.problem)+'</p><ol class="course-steps">'+material.steps.map(step=>'<li>'+esc(step)+'</li>').join('')+'</ol><p class="lesson-result"><strong>Resultado:</strong> '+esc(material.result||'Sigue las decisiones anteriores para llegar al resultado.')+'</p>'+
+    '<h2>4. ¿Para qué lo usarás?</h2><p>'+esc(material.use)+'</p>'+
+    '<h2>5. Prueba tú</h2>'+visual+
+    (FOCUS[unit.id]?focusExtraLab(unit.id)+focusMiniLab(unit.id):'')+
+    (unit.source?'<p class="course-note"><a href="'+esc(unit.source.url)+'" target="_blank" rel="noopener noreferrer">'+esc(unit.source.label)+'</a></p>':'')+'</section>';
+}
+function courseBindMaterial(stage,unit){
+  const material=courseMaterials[stage+':'+unit.id]||(FOCUS[unit.id]?courseMaterialFromFocus(unit.id):null);
+  if(!material)return;
+  if(material.walkthrough){
+    let index=0;
+    const previous=$('#lesson-step-prev'),next=$('#lesson-step-next'),output=$('#lesson-step-output');
+    if(!previous||!next||!output)return;
+    const draw=()=>{output.textContent='Paso '+(index+1)+' de '+material.steps.length+': '+material.steps[index];previous.disabled=index===0;next.disabled=index===material.steps.length-1;};
+    previous.onclick=()=>{if(index>0){index--;draw();}};
+    next.onclick=()=>{if(index<material.steps.length-1){index++;draw();}};
+    draw();return;
+  }
+  $$('[data-lesson-option]').forEach(button=>button.onclick=()=>{
+    const option=material.options[Number(button.dataset.lessonOption)];
+    if(!option)return;
+    $$('[data-lesson-option]').forEach(item=>item.setAttribute('aria-pressed',String(item===button)));
+    $('#lesson-input').textContent=option[1];$('#lesson-action').textContent=option[2];
+    $('#lesson-output').textContent=option[3];$('#lesson-explanation').textContent=option[4];
+  });
 }
 
 // El curso reúne las explicaciones, los videos y las actividades en una sola ruta.
@@ -2881,7 +3399,7 @@ function courseUnits(stage){
   if(stage===2)return [courseFocus('e1','python'),courseFocus('c3','python-if'),courseFocus('c4','python-for'),
     courseFocus('e2','python-for'),courseFocus('e3','python-listas'),{...courseExtra.funciones,id:'funciones'}];
   if(stage===3)return [courseClinical('direccion','tcp'),courseClinical('socket','mostrador'),courseCase('turnos','mostrador'),
-    courseCase('flujo','tcp'),{...courseExtra.ventana,id:'ventana'},courseCase('muestras','muestras')];
+    courseCase('flujo','tcp'),courseCase('muestras','muestras')];
   if(stage===4)return ['contrato','viaje','direccion','rest','mensajes','familias','avisos','acceso'].map((id,i)=>
     courseCafe(id,['ficha','http','rest','rest','http','ficha',null,null][i]));
   if(stage===5)return [courseFocus('j1','sql'),{...courseExtra.proyecto,id:'proyecto'}, {...courseExtra.guardar,id:'guardar'}, {...courseExtra.pruebas,id:'pruebas'}];
@@ -2895,7 +3413,9 @@ function courseNormalize(raw){
     const item=raw[stage],units=courseUnits(stage);
     if(!isRecord(item))continue;
     const solved={};
-    for(const unit of units){
+    // Conserva las respuestas de la antigua lección obligatoria, ahora opcional.
+    const savedUnits=stage===3?[...units,{...courseExtra.ventana,id:'ventana'}]:units;
+    for(const unit of savedUnits){
       const count=item.solved?.[unit.id];
       if(Number.isInteger(count)&&count>0)solved[unit.id]=Math.min(count,unit.questions.length);
     }
@@ -2913,7 +3433,9 @@ function courseMerge(left,right){
     if(!a[stage]&&!b[stage])continue;
     if(!a[stage]||!b[stage]){out[stage]=a[stage]||b[stage];continue;}
     const newer=b[stage].at>a[stage].at?b[stage]:a[stage],solved={};
-    for(const unit of courseUnits(stage)){
+    const units=courseUnits(stage);
+    const savedUnits=stage===3?[...units,{...courseExtra.ventana,id:'ventana'}]:units;
+    for(const unit of savedUnits){
       const count=Math.max(a[stage].solved[unit.id]||0,b[stage].solved[unit.id]||0);
       if(count)solved[unit.id]=count;
     }
@@ -3135,22 +3657,16 @@ function courseQuestion(stage,record,unit){
 }
 function courseLearn(stage,record,units){
   const index=record.unit,unit=units[index],solved=record.solved[unit.id]||0,done=solved>=unit.questions.length;
-  const optional=unit.details?.length?'<details class="course-detail"><summary>Profundizar en este concepto</summary>'+unit.details.map(p=>'<p>'+esc(p)+'</p>').join('')+'</details>':'';
-  const main=unit.special==='tcp'?courseTcpLesson():
-    '<section class="course-block"><h2>1. ¿Qué está sucediendo?</h2><p>'+esc(unit.goal)+'</p>'+
-    '<h2>2. La idea explicada desde cero</h2><p>'+esc(unit.rule)+'</p><div class="new-worked"><strong>Una analogía para verlo</strong><p>'+esc(unit.analogy)+'</p></div>'+
-    '<h2>3. Un ejemplo concreto</h2><div class="course-example">'+esc(unit.example).replace(/\n/g,'<br>')+'</div>'+optional+
-    (FOCUS[unit.id]?focusExtraLab(unit.id)+focusMiniLab(unit.id):'')+
-    (unit.source?'<p class="course-note"><a href="'+esc(unit.source.url)+'" target="_blank" rel="noopener noreferrer">'+esc(unit.source.label)+'</a></p>':'')+'</section>';
+  const main=courseMaterialMarkup(stage,unit);
   shellView('<article class="camp-page camp-reading course-page">'+courseHeader(stage,record,units)+courseIndex(stage,record,units)+
     '<header class="course-title"><p class="new-kicker">Lección '+(index+1)+' de '+units.length+'</p><h1 id="course-heading" tabindex="-1">'+esc(unit.title)+'</h1><p>'+esc(unit.goal)+'</p>'+
     '<button type="button" class="course-skip" id="course-skip">Ya lo conozco · Ir a las preguntas</button></header>'+
     main+courseVideoMarkup(unit.video)+
-    '<section class="course-block" id="course-questions"><h2>'+(unit.special==='tcp'?'6. Comprueba si lo entendiste':'Comprueba si lo entendiste')+'</h2>'+
+    '<section class="course-block" id="course-questions"><h2>6. Comprueba si lo entendiste</h2>'+
     '<p>Resuelve las tres preguntas. Si una respuesta no encaja, verás otra explicación antes de intentarlo de nuevo.</p><div id="course-question"></div></section>'+
     '<nav class="course-bottom" aria-label="Navegación de la lección">'+(index>0?'<button type="button" id="course-prev">← Lección anterior</button>':'<a href="#/ruta">Salir y guardar</a>')+
     '<button type="button" class="camp-primary" id="course-next" '+(done?'':'hidden')+'>'+(index+1===units.length?'Ir al reto práctico':'Siguiente lección')+'</button></nav></article>');
-  courseBindIndex(stage);courseBindVideo(unit.video);if(unit.special==='tcp')courseBindTcp();
+  courseBindIndex(stage);courseBindVideo(unit.video);courseBindMaterial(stage,unit);
   if(FOCUS[unit.id])bindFocus(unit.id);
   $('#course-skip').onclick=()=>$('#course-questions').scrollIntoView({block:'start',behavior:'smooth'});
   courseQuestion(stage,record,unit);
@@ -3250,10 +3766,20 @@ function courseFinish(stage,record,units){
     (stage<masteryLessons.length?'<p>La siguiente etapa ya está abierta. También puedes repasar esta cuando quieras.</p>':'<p>El siguiente paso es construir el catálogo y ejecutar sus pruebas en tu equipo. Después podrás emitir tu certificado de finalización.</p>')+
     '<div class="camp-actions">'+next+'<button id="course-review-all">Repasar esta etapa</button></div></section>'+
     '<details class="course-detail"><summary>Guardar las ideas principales</summary><ol>'+notes+'</ol></details>'+extras+rooms+
-    (stage===3?'<details class="course-detail"><summary>Probar TCP y UDP en mi equipo</summary><p>Ejecuta dos programas con Python y observa el intercambio real en tu propio equipo.</p><a href="#/banco/tcp">Abrir práctica TCP y UDP</a></details>':'')+
+    (stage===3?'<details class="course-detail"><summary>Otros temas y prácticas de redes</summary><p>Si quieres profundizar, puedes explorar las ventanas de TCP o ejecutar dos programas en tu equipo.</p><ul><li><a href="#/extra/ventana">Ventanas de TCP · opcional</a></li><li><a href="#/banco/tcp">Práctica TCP y UDP en mi equipo</a></li></ul></details>':'')+
     (stage===4?'<details class="course-detail"><summary>Consultar una API real en internet</summary><p>Envía una petición GET a un servicio con datos de ejemplo y observa su respuesta.</p><a href="#/http-real">Abrir consulta HTTP</a></details><details class="course-detail"><summary>Practicar la creación de un producto</summary><p>Sigue una misión guiada con pistas y un tutor local opcional.</p><a href="#/mision">Abrir misión del catálogo</a></details>':'')+
     '</article>');
   $('#course-review-all').onclick=()=>courseGo(stage,{unit:0,phase:'learn'});
+}
+
+function courseWindowExtra(){
+  const stage=3,units=courseUnits(stage),record=courseRecord(stage),unit={...courseExtra.ventana,id:'ventana'};
+  shellView('<article class="camp-page camp-reading course-page">'+courseHeader(stage,record,units)+
+    '<header class="course-title"><p class="new-kicker">Clase opcional · Redes</p><h1 id="course-heading" tabindex="-1">'+esc(unit.title)+'</h1><p>'+esc(unit.goal)+'</p></header>'+
+    courseTcpLesson()+courseVideoMarkup(unit.video)+
+    '<section class="course-block"><h2>6. Comprueba si lo entendiste</h2><p>Estas preguntas son opcionales y no bloquean el recorrido.</p><div id="course-question"></div></section>'+
+    '<nav class="course-bottom"><a id="course-next" href="#/etapa/3">← Volver a mi etapa</a></nav></article>');
+  courseBindTcp();courseBindVideo(unit.video);courseQuestion(stage,record,unit);
 }
 function courseView(stage){
   const units=courseUnits(stage);
@@ -4759,22 +5285,13 @@ function focusExtraLab(id){
   return labs[id]?`<details class="focus-lab" open><summary>Laboratorio breve · prueba antes de responder</summary>${labs[id]}</details>`:'';
 }
 function focusLearn(id,s,m){
-  const analogy=`<div class="focus-callout"><strong>Piensa en esto</strong><p>${esc(m.analogy)}</p></div>`;
+  const stage=masteryStageForRoute({page:'enfoque',id});
+  const unit=courseFocus(id,{h1:'tcp',h2:'muestras'}[id]);
   return `<div class="eyebrow">${s.level===2?'Una comprobación antes de seguir':'Solo esta idea por ahora'}</div><h1 id="focus-heading" tabindex="-1">${esc(m.title)}</h1>
     <p class="lead">Al terminar: ${esc(m.goal)}</p>
-    ${s.level===0?analogy:''}
-    <p>${esc(m.rule)}</p>
-    ${s.level!==0?`<details class="focus-extra" ${s.level===1?'open':''}><summary>Una analogía para verlo</summary><p>${esc(m.analogy)}</p></details>`:''}
-    <div class="focus-example"><strong>UN EJEMPLO CONCRETO</strong><p>${esc(m.example)}</p></div>
-    <details class="focus-extra"><summary>Leer la teoría completa y el ejemplo paso a paso</summary>
-      ${byId[id].editorial.blocks.map(renderBlock).join('')}
-      <p><strong>Ejemplo resuelto</strong> ${esc(byId[id].editorial.example.problem)}</p>
-      <ol>${byId[id].editorial.example.steps.map(([title,explanation])=>`<li><strong>${esc(title)}</strong> ${esc(explanation)}</li>`).join('')}</ol>
-    </details>
-    ${courseVideoMarkup({h1:'tcp',h2:'muestras'}[id])}
-    ${focusExtraLab(id)}
+    ${courseMaterialMarkup(stage,unit)}
     ${cafeRelatedPicture(id)}
-    ${focusMiniLab(id)}
+    ${courseVideoMarkup({h1:'tcp',h2:'muestras'}[id])}
     <div class="btn-row"><button class="btn primary-focus" id="focus-ready">${s.solved.some(Boolean)?'Volver a la pregunta pendiente':'Voy a probarlo'}</button></div>
     <p class="small muted" style="margin:14px 0 0">Tres comprobaciones, de una en una. Puedes pedir ayuda en cualquier momento.</p>`;
 }
@@ -4905,6 +5422,7 @@ function renderFocus(id,moveFocus=false){
   `,{focus:true});
   bindFocus(id);
   courseBindVideo({h1:'tcp',h2:'muestras'}[id]);
+  if(s.phase==='learn')courseBindMaterial(masteryStageForRoute({page:'enfoque',id}),courseFocus(id));
   if(moveFocus){window.scrollTo(0,0);$('#focus-heading')?.focus({preventScroll:true});}
 }
 function focusRepairNow(id,askedHelp=false){
@@ -5613,6 +6131,7 @@ function render(){
   if(r.page==='ruta'&&!r.id&&!query.trim())return masteryRoadmap();
   if(r.page==='inicio')return viewStudyDesk();
   if(r.page==='enfoque')return renderFocus(r.id||focusRecommended(),true);
+  if(r.page==='extra'&&r.id==='ventana')return courseWindowExtra();
   if(r.page==='etapa')return courseView(Number(r.id));
   if(r.page==='caso')return campusCaseView(r.id);
   if(r.page==='repaso')return campusCaseView(r.id,{review:true});
