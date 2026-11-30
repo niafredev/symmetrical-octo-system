@@ -857,4 +857,3 @@ html[data-theme=dark] body .new-feature :is(h2,p,.new-kicker),html[data-theme=da
 html[data-theme=dark] body .new-feature .camp-primary {color:#20271e!important}
 @media(max-width:850px){.new-layout{grid-template-columns:1fr}.new-aside{display:grid;grid-template-columns:1fr 1fr;gap:20px}.new-note{grid-column:1 / -1}.new-heading{margin-top:0}}
 @media(max-width:560px){.new-heading h1{font-size:42px}.new-feature{grid-template-columns:1fr}.new-feature-image{grid-row:1;height:150px}.new-feature-copy{padding:22px}.new-aside{grid-template-columns:1fr}.new-note{grid-column:auto}.new-stages a,.new-roadmap-list a{grid-template-columns:30px 1fr;gap:10px}.new-stage-state,.new-roadmap-list a>strong{grid-column:2}.new-inline-videos{grid-template-columns:1fr}.new-check{grid-template-columns:30px 1fr}.new-check>a{grid-column:2}.new-section-head{align-items:center}.new-section-head h2{font-size:26px}}
-
