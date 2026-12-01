@@ -625,10 +625,10 @@ strong{font-weight:700}
 .focus-card .focus-choice small{font-size:.9rem}
 .jr-start-here{margin:0 0 14px}.jr-start-here a{white-space:normal;text-align:left}
 [data-theme=dark]{color-scheme:dark;--bg:#171819;--panel:#232526;--panel2:#2e3132;--ink:#fff;--muted:#fff;--line:#626869;--glass:rgba(35,37,38,.97);--board-bg:#1d2122;--board-panel:#2a3031;--board-ink:#fff;--board-muted:#fff;--light-mint:#243b33;--focus-soft:#253a33}
-[data-theme=dark] body,[data-theme=dark] body :where(*):not(svg,svg *){color:#fff!important}
+[data-theme=dark] body{color:var(--ink)}
 [data-theme=dark] input::placeholder,[data-theme=dark] textarea::placeholder{color:#fff;opacity:1}
 [data-theme=dark] :is(input,select,textarea,option){background-color:var(--panel)}
-[data-theme=dark] :is(.btn:not(.outline,.ghost,.danger),.chip.active,.board-btn.primary,.art-path .circle.first,.focus-bit[aria-pressed=true]){background:#285649;border-color:#80baaa}
+[data-theme=dark] :is(.btn:not(.outline,.ghost,.danger),.chip.active,.board-btn.primary,.art-path .circle.first,.focus-bit[aria-pressed=true]){background:#285649;color:white;border-color:#80baaa}
 [data-theme=dark] button:disabled{opacity:1;border-style:dashed;background-color:#333637}
 [data-theme=dark] :is(.cf-board,.cf-board figcaption,.cf-ticket,.cf-tile,.cf-message,.cf-address){background:#292c2b;border-color:var(--line)}
 [data-theme=dark] .focus-choice{border-color:#777e7e}
@@ -850,7 +850,7 @@ html[data-theme=dark] body .camp-page :is(.camp-syllabus small,.camp-text-link s
 .new-youtube {aspect-ratio:16 / 9;background:#111a15}.new-youtube iframe {width:100%;height:100%;border:0}
 .new-play {position:relative;width:100%;height:100%;padding:0!important;border:0!important;display:block!important;overflow:hidden}
 .new-play img {display:block;width:100%;height:100%;object-fit:cover;filter:brightness(.48)}
-.new-play span {position:absolute;inset:0;display:flex;align-items:center;justify-content:center;gap:12px;color:white;font-size:18px;font-weight:700}
+.new-play span {position:absolute;inset:0;margin:auto;width:fit-content;max-width:100%;height:fit-content;padding:6px 12px;background:#211c22;display:flex;align-items:center;justify-content:center;gap:12px;color:white;font-size:18px;font-weight:700}
 .new-play b {display:grid;place-items:center;width:48px;height:48px;border:1px solid white;border-radius:50%}
 .new-video-help {font-size:14px;margin-top:14px!important}.camp-video-grid .camp-thumb {aspect-ratio:16 / 9}
 html[data-theme=dark] body .new-feature :is(h2,p,.new-kicker),html[data-theme=dark] body .new-play span {color:#fff!important}
